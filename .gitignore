@@ -1,0 +1,37 @@
+# Secrets and environment-specific configuration
+.env
+.env.local
+backend/.env
+frontend/.env
+*.env.local
+
+notes.txt
+
+# Dependencies and generated builds
+backend/vendor/
+frontend/node_modules/
+frontend/dist/
+backend/public/build/
+backend/public/hot
+
+# Laravel runtime output
+backend/storage/logs/*
+!backend/storage/logs/.gitignore
+backend/storage/framework/cache/data/*
+!backend/storage/framework/cache/data/.gitignore
+backend/storage/framework/sessions/*
+!backend/storage/framework/sessions/.gitignore
+backend/storage/framework/views/*
+!backend/storage/framework/views/.gitignore
+backend/bootstrap/cache/*.php
+!backend/bootstrap/cache/.gitignore
+
+# Test, OS, and editor files
+backend/.phpunit.result.cache
+backend/.phpunit.cache/
+coverage/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
