@@ -4,7 +4,7 @@
 backend/.env
 frontend/.env
 *.env.local
-
+.env.production.example
 notes.txt
 
 # Dependencies and generated builds

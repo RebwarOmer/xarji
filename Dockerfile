@@ -16,7 +16,7 @@ RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --opti
 
 # Run Laravel behind Nginx and PHP-FPM in a single Render web service.
 FROM php:8.3-fpm-alpine
-RUN apk add --no-cache nginx supervisor gettext libpq \
+RUN apk add --no-cache nginx supervisor gettext postgresql-dev \
     && docker-php-ext-install pdo_pgsql
 
 WORKDIR /var/www/html/backend
