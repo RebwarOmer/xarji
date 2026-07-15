@@ -4,21 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Expense;
 use Carbon\Carbon;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): Response|JsonResponse
+    public function index(Request $request): Response
     {
-        if ($request->boolean('debug')) {
-            return $this->debugDashboard($request);
-        }
-
         [$range, $start, $end] = $this->range($request);
         Log::debug('Dashboard request started.', ['range' => $range, 'start' => $start, 'end' => $end]);
 
@@ -97,74 +91,6 @@ class DashboardController extends Controller
                 'most_frequent' => $mostFrequent ? ['item' => $mostFrequent['name'], 'count' => $mostFrequent['count']] : null,
             ],
         ]);
-    }
-
-    private function debugDashboard(Request $request): JsonResponse
-    {
-        try {
-            $user = Auth::user();
-            $authId = Auth::id();
-            $authChecked = Auth::check();
-
-            [$range, $start, $end] = $this->range($request);
-            $expenses = Expense::query()->whereBetween('spent_on', [$start, $end])->get();
-            $daily = collect(Carbon::parse($start)->daysUntil(Carbon::parse($end)))
-                ->map(fn (Carbon $date) => ['date' => $date->toDateString(), 'label' => $date->format('M j'), 'amount' => 0.0])
-                ->keyBy('date');
-
-            $items = [];
-            foreach ($expenses as $expense) {
-                $amount = (float) $expense->total_price;
-                $day = $expense->spent_on->toDateString();
-                $dayData = $daily->get($day);
-
-                $items[] = [
-                    'id' => $expense->id,
-                    'spent_on' => $day,
-                    'item_name' => $expense->item_name,
-                    'amount' => $amount,
-                    'daily_bucket_exists' => $dayData !== null,
-                ];
-
-                if ($dayData === null) {
-                    continue;
-                }
-
-                $dayData = [
-                    'date' => $dayData['date'],
-                    'label' => $dayData['label'],
-                    'amount' => $dayData['amount'] + $amount,
-                ];
-
-                $daily->put($day, $dayData);
-            }
-
-            return response()->json([
-                'debug' => true,
-                'auth' => [
-                    'check' => $authChecked,
-                    'id' => $authId,
-                    'user' => $user ? $user->only(['id', 'name', 'email']) : null,
-                ],
-                'range' => $range,
-                'start' => $start,
-                'end' => $end,
-                'expense_count' => $expenses->count(),
-                'expenses' => $items,
-                'daily_keys' => $daily->keys()->all(),
-                'daily' => $daily->values()->all(),
-                'item_count' => count($items),
-            ]);
-        } catch (Throwable $exception) {
-            return response()->json([
-                'debug' => true,
-                'error' => [
-                    'message' => $exception->getMessage(),
-                    'class' => get_class($exception),
-                    'trace' => $exception->getTraceAsString(),
-                ],
-            ], 500);
-        }
     }
 
     private function range(Request $request): array
