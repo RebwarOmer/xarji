@@ -35,11 +35,11 @@ class AuthController extends Controller
                 throw new \RuntimeException('Google did not provide a usable identity.');
             }
 
-            $user = User::updateOrCreate(
-                ['google_id' => $googleUser->getId()],
-                ['name' => $googleUser->getName() ?: $googleUser->getNickname() ?: 'Google user', 'email' => $googleUser->getEmail()],
+                $user = User::updateOrCreate(
 
-                
+                ['google_id' => $googleUser->getId()],
+                ['name' => $googleUser->getName() ?: $googleUser->getNickname() ?: 'Google user', 'email' => $googleUser->getEmail()]
+
             );
 
             Auth::login($user, true);
