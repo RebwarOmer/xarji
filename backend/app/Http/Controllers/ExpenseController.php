@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreExpenseRequest;
+use App\Http\Requests\UpdateExpenseRequest;
 use App\Models\Expense;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -36,6 +37,24 @@ class ExpenseController extends Controller
         ]);
 
         return to_route('expenses.index')->with('success', 'Expense added.');
+    }
+
+    public function update(UpdateExpenseRequest $request, Expense $expense): RedirectResponse
+    {
+        $this->authorize('update', $expense);
+
+        $data = $request->validated();
+        $quantity = (float) $data['quantity'];
+        $total = round((float) $data['total_price'], 2);
+
+        $expense->update([
+            'item_name' => $data['item_name'],
+            'quantity' => $quantity,
+            'unit_price' => round($total / $quantity, 2),
+            'total_price' => $total,
+        ]);
+
+        return to_route('expenses.index')->with('success', 'Expense updated.');
     }
 
     public function destroy(Expense $expense): RedirectResponse
