@@ -7,6 +7,10 @@ frontend/.env
 .env.production.example
 notes.txt
 
+# Local assets and generated files
+/xarjilogo.png
+/backend/public/xarjilogo.png
+
 # Dependencies and generated builds
 backend/vendor/
 frontend/node_modules/
