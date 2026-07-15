@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Expense;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,7 +14,11 @@ class DashboardController extends Controller
     public function index(Request $request): Response
     {
         [$range, $start, $end] = $this->range($request);
+        Log::debug('Dashboard request started.', ['range' => $range, 'start' => $start, 'end' => $end]);
+
         $expenses = Expense::query()->whereBetween('spent_on', [$start, $end])->get();
+        Log::debug('Loaded expenses for dashboard.', ['count' => $expenses->count()]);
+
         $daily = collect(Carbon::parse($start)->daysUntil(Carbon::parse($end)))
             ->map(fn (Carbon $date) => ['date' => $date->toDateString(), 'label' => $date->format('M j'), 'amount' => 0.0])
             ->keyBy('date');
@@ -25,6 +30,7 @@ class DashboardController extends Controller
             $dayData = $daily->get($day);
 
             if ($dayData === null) {
+                Log::warning('Dashboard expense date missing from daily bucket.', ['expense_id' => $expense->id, 'spent_on' => $day]);
                 continue;
             }
 
@@ -33,14 +39,16 @@ class DashboardController extends Controller
                 'label' => $dayData['label'],
                 'amount' => $dayData['amount'] + $amount,
             ];
-
             $daily->put($day, $dayData);
+
             $item = trim($expense->item_name);
             $key = mb_strtolower($item);
             $items[$key] ??= ['name' => $item, 'total' => 0.0, 'count' => 0];
             $items[$key]['total'] += $amount;
             $items[$key]['count']++;
         }
+
+        Log::debug('Dashboard computation completed.', ['daily_count' => $daily->count(), 'item_count' => count($items)]);
 
         $daily = $daily->values()->map(fn (array $day) => [...$day, 'amount' => round($day['amount'], 2)]);
         $max = max(1, $daily->max('amount'));
