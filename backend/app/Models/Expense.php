@@ -9,15 +9,29 @@ use LogicException;
 
 class Expense extends Model
 {
-    protected $fillable = ['item_name', 'quantity', 'unit_price', 'total_price', 'spent_on'];
+    public const CATEGORY_OPTIONS = [
+        'food_drinks',
+        'transportation',
+        'housing',
+        'bills_utilities',
+        'entertainment',
+        'shopping',
+        'health',
+        'education',
+        'travel',
+        'work',
+        'gifts',
+        'other',
+    ];
+
+    protected $fillable = ['item_name', 'amount', 'category', 'note', 'spent_on'];
 
     protected function casts(): array
     {
         return [
             'item_name' => 'encrypted',
-            'quantity' => 'encrypted',
-            'unit_price' => 'encrypted',
-            'total_price' => 'encrypted',
+            'amount' => 'encrypted',
+            'note' => 'encrypted',
             'spent_on' => 'date',
         ];
     }

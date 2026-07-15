@@ -24,8 +24,9 @@ class DashboardController extends Controller
             ->keyBy('date');
 
         $items = [];
+        $categoryTotals = [];
         foreach ($expenses as $expense) {
-            $amount = (float) $expense->total_price;
+            $amount = (float) $expense->amount;
             $day = $expense->spent_on->toDateString();
             $dayData = $daily->get($day);
 
@@ -46,6 +47,10 @@ class DashboardController extends Controller
             $items[$key] ??= ['name' => $item, 'total' => 0.0, 'count' => 0];
             $items[$key]['total'] += $amount;
             $items[$key]['count']++;
+
+            $categoryKey = $expense->category ?? 'other';
+            $categoryTotals[$categoryKey] ??= ['name' => $categoryKey, 'total' => 0.0];
+            $categoryTotals[$categoryKey]['total'] += $amount;
         }
 
         Log::debug('Dashboard computation completed.', ['daily_count' => $daily->count(), 'item_count' => count($items)]);
@@ -63,9 +68,9 @@ class DashboardController extends Controller
             ...$item,
             'total' => round($item['total'], 2),
         ]);
-        $total = round($expenses->sum(fn (Expense $expense) => (float) $expense->total_price), 2);
+        $total = round($expenses->sum(fn (Expense $expense) => (float) $expense->amount), 2);
         $activeDays = $daily->filter(fn (array $day) => $day['amount'] > 0)->count();
-        $largestPurchase = $expenses->sortByDesc(fn (Expense $expense) => (float) $expense->total_price)->first();
+        $largestPurchase = $expenses->sortByDesc(fn (Expense $expense) => (float) $expense->amount)->first();
         $mostFrequent = $topItems->sortByDesc('count')->first();
 
         return Inertia::render('Dashboard/Index', [
@@ -82,10 +87,14 @@ class DashboardController extends Controller
             'bars' => $bars,
             'topItems' => $topItems->take(5)->values(),
             'donutSlices' => $this->donutSlices($topItems, $total),
+            'categoryBreakdown' => collect($categoryTotals)->sortByDesc('total')->values()->map(fn (array $item) => [
+                'name' => $item['name'],
+                'total' => round($item['total'], 2),
+            ])->values(),
             'insights' => [
                 'largest_purchase' => $largestPurchase ? [
                     'item' => $largestPurchase->item_name,
-                    'amount' => round((float) $largestPurchase->total_price, 2),
+                    'amount' => round((float) $largestPurchase->amount, 2),
                     'date' => $largestPurchase->spent_on->toDateString(),
                 ] : null,
                 'most_frequent' => $mostFrequent ? ['item' => $mostFrequent['name'], 'count' => $mostFrequent['count']] : null,

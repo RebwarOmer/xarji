@@ -29,13 +29,14 @@ class DatabaseSeeder extends Seeder
                         continue;
                     }
                     [$item, $base] = $items[($daysAgo + $userIndex) % count($items)];
-                    $quantity = ($daysAgo % 4) + 1;
                     $total = round($base + (($daysAgo % 5) * 1.35), 2);
+                    $categories = ['food_drinks', 'transportation', 'shopping', 'health', 'entertainment'];
+                    $notes = [null, 'Shared with the team', 'Needed for the week', 'Picked up after work', null];
                     $expense = new Expense([
                         'item_name' => $item,
-                        'quantity' => $quantity,
-                        'unit_price' => round($total / $quantity, 2),
-                        'total_price' => $total,
+                        'amount' => $total,
+                        'category' => $categories[$daysAgo % count($categories)],
+                        'note' => $daysAgo % 3 === 0 ? $notes[$daysAgo % count($notes)] : null,
                         'spent_on' => now()->subDays($daysAgo)->toDateString(),
                     ]);
                     $expense->user_id = $user->id;
