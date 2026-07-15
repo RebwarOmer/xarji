@@ -23,7 +23,17 @@ class DashboardController extends Controller
             $amount = (float) $expense->total_price;
             $day = $expense->spent_on->toDateString();
             $dayData = $daily->get($day);
-            $dayData['amount'] += $amount;
+
+            if ($dayData === null) {
+                continue;
+            }
+
+            $dayData = [
+                'date' => $dayData['date'],
+                'label' => $dayData['label'],
+                'amount' => $dayData['amount'] + $amount,
+            ];
+
             $daily->put($day, $dayData);
             $item = trim($expense->item_name);
             $key = mb_strtolower($item);
