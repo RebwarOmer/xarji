@@ -76,7 +76,8 @@ class ExpenseController extends Controller
         $todayExpenses = Expense::query()->whereDate('spent_on', today())->get();
 
         return Inertia::render('Log/Index', [
-            'expenses' => $paginated->through(fn (array $entry) => $entry)->toArray(),            'filters' => [
+            'entries' => $paginated->through(fn (array $entry) => $entry)->toArray(),
+            'filters' => [
                 'start' => $request->string('start')->toString(),
                 'end' => $request->string('end')->toString(),
                 'category' => $request->string('category')->toString(),

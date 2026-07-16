@@ -5,21 +5,41 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreIncomeRequest;
 use App\Http\Requests\UpdateIncomeRequest;
 use App\Models\Income;
+use App\Models\IncomeLock;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class IncomeController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $incomes = Income::query()->latest('received_on')->latest('created_at')->get();
+        $lockEnabled = IncomeLock::where('user_id', auth()->id())->exists();
+        $locked = false;
+
+        if ($lockEnabled) {
+            $sessionVal = $request->session()->get("income_unlocked_for_user_" . auth()->id(), false);
+            $sessionUnlocked = false;
+            if ($sessionVal === true) {
+                $sessionUnlocked = true;
+            } elseif (is_numeric($sessionVal)) {
+                $sessionUnlocked = ((int) $sessionVal) > time();
+            }
+
+            $oneTimeUnlocked = $request->query('unlocked') === '1' || $request->query('unlocked') === 'true';
+
+            $locked = ! ($sessionUnlocked || $oneTimeUnlocked);
+        }
 
         return Inertia::render('Income/Index', [
             'incomes' => $incomes,
             'totalIncome' => round($incomes->sum(fn (Income $income) => (float) $income->amount), 2),
-            'todayTotal' => round($incomes->where('received_on', today()->toDateString())->sum(fn (Income $income) => (float) $income->amount), 2),
+            'todayTotal' => round($incomes->filter(fn (Income $income) => $income->received_on?->toDateString() === today()->toDateString())->sum(fn (Income $income) => (float) $income->amount), 2),
             'today' => today()->toDateString(),
+            'lockEnabled' => $lockEnabled,
+            'locked' => $locked,
         ]);
     }
 
@@ -49,6 +69,7 @@ class IncomeController extends Controller
             'source' => $data['source'],
             'amount' => $amount,
             'note' => $data['note'] ?? null,
+            'received_on' => $data['received_on'] ?? $income->received_on,
         ]);
 
         return to_route('income.index')->with('success', 'Income updated.');

@@ -28,7 +28,7 @@ const CategoryBadge = ({ value }) => {
     return <span className="inline-flex items-center gap-2 rounded-full bg-slate-800 px-2.5 py-1 text-slate-200"><Icon className="size-4" />{categoryLabel(value)}</span>;
 };
 
-export default function LogIndex({ expenses, filters, categories, currentBalance, todayTotal }) {
+export default function LogIndex({ entries, filters, categories, todayTotal }) {
     const applyFilters = (event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
@@ -55,13 +55,8 @@ export default function LogIndex({ expenses, filters, categories, currentBalance
             </form>
         </section>
 
-        <section className="mt-6 grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6">
-                <p className="text-sm text-slate-400">Current balance</p>
-                <p className="mt-2 text-3xl font-semibold text-mint">{money(currentBalance)}</p>
-                <p className="mt-2 text-sm text-slate-400">Income minus expenses across your entries.</p>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6">
+        <section className="mt-6 rounded-2xl border border-slate-800 bg-slate-950/70 p-6">
+            <div className="rounded-2xl bg-[#111a2b] p-6">
                 <p className="text-sm text-slate-400">Today</p>
                 <p className="mt-2 text-3xl font-semibold text-slate-100">{money(todayTotal)}</p>
                 <p className="mt-2 text-sm text-slate-400">Spending logged today.</p>
@@ -81,7 +76,7 @@ export default function LogIndex({ expenses, filters, categories, currentBalance
                         </tr>
                     </thead>
                     <tbody>
-                        {expenses.data.length ? expenses.data.map((entry) => <tr key={`${entry.type}-${entry.id}`} className={`border-t border-slate-800 ${entry.type === 'income' ? 'bg-emerald-950/20' : 'bg-slate-950/20'}`}>
+                        {entries.data.length ? entries.data.map((entry) => <tr key={`${entry.type}-${entry.id}`} className={`border-t border-slate-800 ${entry.type === 'income' ? 'bg-emerald-950/20' : 'bg-slate-950/20'}`}>
                             <td className="px-4 py-3 whitespace-nowrap">{entry.date}</td>
                             <td className="px-4 py-3 font-medium text-white">{entry.label}</td>
                             <td className={`px-4 py-3 whitespace-nowrap font-semibold ${entry.type === 'income' ? 'text-mint' : 'text-slate-100'}`}>{entry.type === 'income' ? '+' : '-'}{money(entry.amount)}</td>
@@ -91,10 +86,10 @@ export default function LogIndex({ expenses, filters, categories, currentBalance
                     </tbody>
                 </table>
             </div>
-            {expenses.links && expenses.links.length > 3 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 px-4 py-4 text-sm text-slate-400">
-                <div>{expenses.from}–{expenses.to} of {expenses.total}</div>
+            {entries.links && entries.links.length > 3 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 px-4 py-4 text-sm text-slate-400">
+                <div>{entries.from}–{entries.to} of {entries.total}</div>
                 <div className="flex flex-wrap gap-2">
-                    {expenses.links.map((link, index) => <Link key={`${link.label}-${index}`} href={link.url || '#'} preserveScroll className={`rounded-lg px-3 py-2 ${link.active ? 'bg-mint text-ink' : 'bg-slate-900 text-slate-300'} ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`} dangerouslySetInnerHTML={{ __html: link.label }} />)}
+                    {entries.links.map((link, index) => <Link key={`${link.label}-${index}`} href={link.url || '#'} preserveScroll className={`rounded-lg px-3 py-2 ${link.active ? 'bg-mint text-ink' : 'bg-slate-900 text-slate-300'} ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`} dangerouslySetInnerHTML={{ __html: link.label }} />)}
                 </div>
             </div>}
         </section>

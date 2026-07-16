@@ -4,7 +4,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\IncomeController;
+use App\Http\Controllers\IncomeLockController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Middleware\EnsureIncomeUnlocked;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/expenses');
@@ -20,10 +22,13 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
     Route::patch('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
     Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
-    Route::get('/income', [IncomeController::class, 'index'])->name('income.index');
-    Route::post('/income', [IncomeController::class, 'store'])->name('income.store');
-    Route::patch('/income/{income}', [IncomeController::class, 'update'])->name('income.update');
-    Route::delete('/income/{income}', [IncomeController::class, 'destroy'])->name('income.destroy');
+    Route::get('/income', [IncomeController::class, 'index'])->name('income.index')->middleware(EnsureIncomeUnlocked::class);
+    Route::post('/income', [IncomeController::class, 'store'])->name('income.store')->middleware(EnsureIncomeUnlocked::class);
+    Route::patch('/income/{income}', [IncomeController::class, 'update'])->name('income.update')->middleware(EnsureIncomeUnlocked::class);
+    Route::delete('/income/{income}', [IncomeController::class, 'destroy'])->name('income.destroy')->middleware(EnsureIncomeUnlocked::class);
+    Route::post('/income/lock', [IncomeLockController::class, 'store'])->name('income.lock')->middleware(EnsureIncomeUnlocked::class);
+    Route::post('/income/unlock', [IncomeLockController::class, 'unlock'])->name('income.unlock')->middleware(EnsureIncomeUnlocked::class);
+    Route::post('/income/lock/clear', [IncomeLockController::class, 'clearUnlock'])->name('income.lock.clear')->middleware(EnsureIncomeUnlocked::class);
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/log', [ExpenseController::class, 'log'])->name('expenses.log');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
