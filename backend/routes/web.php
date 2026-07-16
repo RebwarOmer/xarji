@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
     Route::patch('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
     Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+    Route::get('/income', [IncomeController::class, 'index'])->name('income.index');
+    Route::post('/income', [IncomeController::class, 'store'])->name('income.store');
+    Route::patch('/income/{income}', [IncomeController::class, 'update'])->name('income.update');
+    Route::delete('/income/{income}', [IncomeController::class, 'destroy'])->name('income.destroy');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/log', [ExpenseController::class, 'log'])->name('expenses.log');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

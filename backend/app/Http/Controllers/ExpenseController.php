@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreExpenseRequest;
 use App\Http\Requests\UpdateExpenseRequest;
 use App\Models\Expense;
+use App\Models\Income;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -27,36 +28,63 @@ class ExpenseController extends Controller
 
     public function log(Request $request): Response
     {
-        $query = Expense::query()
+        $expenses = Expense::query()
             ->when($request->filled('start'), fn ($builder) => $builder->whereDate('spent_on', '>=', $request->string('start')->toString()))
             ->when($request->filled('end'), fn ($builder) => $builder->whereDate('spent_on', '<=', $request->string('end')->toString()))
             ->when($request->filled('category'), fn ($builder) => $builder->where('category', $request->string('category')->toString()))
             ->latest('spent_on')
-            ->latest('created_at');
+            ->latest('created_at')
+            ->get();
 
-        $expenses = $query->get()
-            ->when($request->filled('search'), fn ($collection) => $collection->filter(fn (Expense $expense) => str_contains(mb_strtolower($expense->item_name), mb_strtolower($request->string('search')->toString()))))
+        $incomes = Income::query()
+            ->when($request->filled('start'), fn ($builder) => $builder->whereDate('received_on', '>=', $request->string('start')->toString()))
+            ->when($request->filled('end'), fn ($builder) => $builder->whereDate('received_on', '<=', $request->string('end')->toString()))
+            ->latest('received_on')
+            ->latest('created_at')
+            ->get();
+
+        $entries = collect([])
+            ->concat($expenses->map(fn (Expense $expense) => $this->expenseData($expense)))
+            ->concat($incomes->map(fn (Income $income) => $this->incomeData($income)))
+            ->sortByDesc(fn (array $entry) => $entry['date'])
             ->values();
+
+        if ($request->filled('search')) {
+            $search = mb_strtolower($request->string('search')->toString());
+            $entries = $entries->filter(fn (array $entry) => str_contains(mb_strtolower($entry['label']), $search));
+        }
+
+        if ($request->filled('category')) {
+            $category = $request->string('category')->toString();
+            if ($category === 'income') {
+                $entries = $entries->filter(fn (array $entry) => $entry['type'] === 'income');
+            } else {
+                $entries = $entries->filter(fn (array $entry) => $entry['type'] === 'expense' && $entry['category'] === $category);
+            }
+        }
 
         $page = $request->integer('page', 1);
         $perPage = 12;
         $paginated = new LengthAwarePaginator(
-            $expenses->forPage($page, $perPage),
-            $expenses->count(),
+            $entries->forPage($page, $perPage),
+            $entries->count(),
             $perPage,
             $page,
             ['path' => $request->url(), 'query' => $request->query()],
         );
 
+        $todayExpenses = Expense::query()->whereDate('spent_on', today())->get();
+
         return Inertia::render('Log/Index', [
-            'expenses' => $paginated->through(fn (Expense $expense) => $this->expenseData($expense))->toArray(),
-            'filters' => [
+            'expenses' => $paginated->through(fn (array $entry) => $entry)->toArray(),            'filters' => [
                 'start' => $request->string('start')->toString(),
                 'end' => $request->string('end')->toString(),
                 'category' => $request->string('category')->toString(),
                 'search' => $request->string('search')->toString(),
             ],
-            'categories' => Expense::CATEGORY_OPTIONS,
+            'categories' => array_merge(Expense::CATEGORY_OPTIONS, ['income']),
+            'currentBalance' => round($this->currentBalanceForUser(), 2),
+            'todayTotal' => round($todayExpenses->sum(fn (Expense $expense) => (float) $expense->amount), 2),
         ]);
     }
 
@@ -105,11 +133,41 @@ class ExpenseController extends Controller
     {
         return [
             'id' => $expense->id,
+            'type' => 'expense',
+            'label' => $expense->item_name,
             'item_name' => $expense->item_name,
             'amount' => (float) $expense->amount,
             'category' => $expense->category,
             'note' => $expense->note,
             'spent_on' => $expense->spent_on->toDateString(),
+            'date' => $expense->spent_on->toDateString(),
         ];
+    }
+
+    private function incomeData(Income $income): array
+    {
+        return [
+            'id' => $income->id,
+            'type' => 'income',
+            'label' => $income->source,
+            'source' => $income->source,
+            'amount' => (float) $income->amount,
+            'category' => null,
+            'note' => $income->note,
+            'spent_on' => $income->received_on->toDateString(),
+            'date' => $income->received_on->toDateString(),
+        ];
+    }
+
+    private function currentBalanceForUser(): float
+    {
+        try {
+            $incomeTotal = Income::query()->get()->sum(fn (Income $income) => (float) $income->amount);
+            $expenseTotal = Expense::query()->get()->sum(fn (Expense $expense) => (float) $expense->amount);
+
+            return round($incomeTotal - $expenseTotal, 2);
+        } catch (\Throwable $exception) {
+            return 0.0;
+        }
     }
 }

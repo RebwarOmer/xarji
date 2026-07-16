@@ -28,7 +28,7 @@ const CategoryBadge = ({ value }) => {
     return <span className="inline-flex items-center gap-2 rounded-full bg-slate-800 px-2.5 py-1 text-slate-200"><Icon className="size-4" />{categoryLabel(value)}</span>;
 };
 
-export default function LogIndex({ expenses, filters, categories }) {
+export default function LogIndex({ expenses, filters, categories, currentBalance, todayTotal }) {
     const applyFilters = (event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
@@ -41,18 +41,31 @@ export default function LogIndex({ expenses, filters, categories }) {
         router.get(`/log?${params.toString()}`);
     };
 
-    return <AppLayout title="Expense log"><Head title="Expense log" />
+    return <AppLayout title="Money log"><Head title="Money log" />
         <section className="rounded-2xl border border-slate-800 bg-[#111a2b] p-6">
             <form onSubmit={applyFilters} className="grid gap-4 md:grid-cols-4">
                 <label className="text-sm text-slate-300">Start<input name="start" type="date" defaultValue={filters.start} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" /></label>
                 <label className="text-sm text-slate-300">End<input name="end" type="date" defaultValue={filters.end} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" /></label>
-                <label className="text-sm text-slate-300">Category<select name="category" defaultValue={filters.category} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white"><option value="">All</option>{categories.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}</select></label>
-                <label className="text-sm text-slate-300">Search<input name="search" type="text" defaultValue={filters.search} placeholder="Item name" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" /></label>
+                <label className="text-sm text-slate-300">Type<select name="category" defaultValue={filters.category} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white"><option value="">All</option>{categories.map((category) => <option key={category} value={category}>{category === 'income' ? 'Income' : categoryLabel(category)}</option>)}</select></label>
+                <label className="text-sm text-slate-300">Search<input name="search" type="text" defaultValue={filters.search} placeholder="Description" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" /></label>
                 <div className="md:col-span-4 flex flex-wrap gap-3">
                     <button className="rounded-lg bg-mint px-4 py-2 font-semibold text-ink">Apply filters</button>
                     <Link href="/log" className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300">Clear</Link>
                 </div>
             </form>
+        </section>
+
+        <section className="mt-6 grid gap-4 md:grid-cols-2">
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6">
+                <p className="text-sm text-slate-400">Current balance</p>
+                <p className="mt-2 text-3xl font-semibold text-mint">{money(currentBalance)}</p>
+                <p className="mt-2 text-sm text-slate-400">Income minus expenses across your entries.</p>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6">
+                <p className="text-sm text-slate-400">Today</p>
+                <p className="mt-2 text-3xl font-semibold text-slate-100">{money(todayTotal)}</p>
+                <p className="mt-2 text-sm text-slate-400">Spending logged today.</p>
+            </div>
         </section>
 
         <section className="mt-6 overflow-hidden rounded-2xl border border-slate-800 bg-[#111a2b]">
@@ -61,20 +74,20 @@ export default function LogIndex({ expenses, filters, categories }) {
                     <thead className="bg-slate-950/70 text-slate-400">
                         <tr>
                             <th className="px-4 py-3">Date</th>
-                            <th className="px-4 py-3">Item</th>
+                            <th className="px-4 py-3">Entry</th>
                             <th className="px-4 py-3">Amount</th>
-                            <th className="px-4 py-3">Category</th>
+                            <th className="px-4 py-3">Type</th>
                             <th className="px-4 py-3">Note</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {expenses.data.length ? expenses.data.map((expense) => <tr key={expense.id} className="border-t border-slate-800">
-                            <td className="px-4 py-3 whitespace-nowrap">{expense.spent_on}</td>
-                            <td className="px-4 py-3 font-medium text-white">{expense.item_name}</td>
-                            <td className="px-4 py-3 whitespace-nowrap">{money(expense.amount)}</td>
-                            <td className="px-4 py-3"><CategoryBadge value={expense.category} /></td>
-                            <td className="px-4 py-3 text-slate-400">{expense.note || '—'}</td>
-                        </tr>) : <tr><td colSpan="5" className="px-4 py-12 text-center text-slate-400">No expenses match those filters.</td></tr>}
+                        {expenses.data.length ? expenses.data.map((entry) => <tr key={`${entry.type}-${entry.id}`} className={`border-t border-slate-800 ${entry.type === 'income' ? 'bg-emerald-950/20' : 'bg-slate-950/20'}`}>
+                            <td className="px-4 py-3 whitespace-nowrap">{entry.date}</td>
+                            <td className="px-4 py-3 font-medium text-white">{entry.label}</td>
+                            <td className={`px-4 py-3 whitespace-nowrap font-semibold ${entry.type === 'income' ? 'text-mint' : 'text-slate-100'}`}>{entry.type === 'income' ? '+' : '-'}{money(entry.amount)}</td>
+                            <td className="px-4 py-3">{entry.type === 'income' ? <span className="inline-flex items-center rounded-full border border-emerald-700 px-2.5 py-1 text-xs font-medium text-emerald-400">Income</span> : <CategoryBadge value={entry.category} />}</td>
+                            <td className="px-4 py-3 text-slate-400">{entry.note || '—'}</td>
+                        </tr>) : <tr><td colSpan="5" className="px-4 py-12 text-center text-slate-400">No matching entries.</td></tr>}
                     </tbody>
                 </table>
             </div>

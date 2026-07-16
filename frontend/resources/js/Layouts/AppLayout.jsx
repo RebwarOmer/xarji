@@ -4,7 +4,7 @@ import { useState } from 'react';
 export default function AppLayout({ title, children }) {
     const { auth, flash } = usePage().props;
     const [mobileOpen, setMobileOpen] = useState(false);
-    const links = [['Dashboard', '/dashboard'], ['Expenses', '/expenses'], ['Log', '/log'], ['Profile', '/profile']];
+    const links = [['Dashboard', '/dashboard'], ['Expenses', '/expenses'], ['Log', '/log'], ['Income', '/income'], ['Profile', '/profile']];
 
     return <div className="min-h-screen bg-[#0d1321] text-slate-100">
         <header className="border-b border-slate-800 bg-[#111a2b] px-6 py-4 lg:hidden">

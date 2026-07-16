@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Expense;
+use App\Models\Income;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -41,6 +42,24 @@ class DatabaseSeeder extends Seeder
                     ]);
                     $expense->user_id = $user->id;
                     $expense->save();
+                }
+            }
+        });
+
+        Income::withoutEvents(function () use ($users): void {
+            foreach ($users as $userIndex => $user) {
+                foreach (range(0, 10) as $weeksAgo) {
+                    if ($weeksAgo % 2 === 0) {
+                        continue;
+                    }
+                    $income = new Income([
+                        'source' => $userIndex === 0 ? 'Salary' : 'Freelance',
+                        'amount' => round(1800 + ($weeksAgo * 75) + ($userIndex * 250), 2),
+                        'note' => $weeksAgo % 3 === 0 ? 'Received on payday' : null,
+                        'received_on' => now()->subWeeks($weeksAgo)->toDateString(),
+                    ]);
+                    $income->user_id = $user->id;
+                    $income->save();
                 }
             }
         });
