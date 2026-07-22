@@ -39,3 +39,10 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Agents, MCP, and tooling
+.agents/
+.agent/
+.mcp/
+.gemini/
+graphify-out/
