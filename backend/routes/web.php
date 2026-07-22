@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/expenses');
 
+Route::get('/ping', fn () => response()->json(['status' => 'ok']))->middleware('throttle:10,10');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'login'])->name('login');
     Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->middleware('throttle:oauth')->name('auth.google.redirect');
