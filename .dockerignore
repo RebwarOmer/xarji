@@ -1,8 +1,0 @@
-.git
-.env
-**/.env
-backend/vendor
-frontend/node_modules
-backend/node_modules
-backend/storage/logs
-backend/public/build
