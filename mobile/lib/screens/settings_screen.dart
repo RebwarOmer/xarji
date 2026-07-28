@@ -680,6 +680,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 children: [
                                   Icon(
                                     IconData(
+                                      // ignore: non_const_argument_for_const_parameter
                                       cat['icon_code'] as int,
                                       fontFamily: 'MaterialIcons',
                                     ),

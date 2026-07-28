@@ -30,6 +30,7 @@ class CategoryBadge extends StatelessWidget {
       if (name == categoryKey) {
         name = match['name'] as String;
       }
+      // ignore: non_const_argument_for_const_parameter
       icon = IconData(match['icon_code'] as int, fontFamily: 'MaterialIcons');
     } catch (_) {
       final Map<String, IconData> legacyIcons = {
