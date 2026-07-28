@@ -194,58 +194,72 @@ class DailySpendingChart extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Calculate max height for the bars
         const double chartHeight = 120.0;
+        final bool isLargeRange = bars.length > 10;
 
         return Column(
           children: [
             SizedBox(
-              height: chartHeight + 30, // 30px for labels
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children:
-                    bars.map((bar) {
-                      final amount = (bar['amount'] as num).toDouble();
-                      final height = bar['height'] as double;
-                      final label = bar['label'] as String;
+              height: chartHeight + 30,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Container(
+                  constraints: BoxConstraints(
+                    minWidth: constraints.maxWidth,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children:
+                        bars.map((bar) {
+                          final amount = (bar['amount'] as num).toDouble();
+                          final height = bar['height'] as double;
+                          final label = bar['label'] as String;
 
-                      return Tooltip(
-                        message: "${bar['label']}: ${formatMoney(amount)}",
-                        triggerMode: TooltipTriggerMode.tap,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            // The Bar
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              width: max(
-                                12.0,
-                                (constraints.maxWidth - 20) /
-                                    (bars.length * 1.5),
-                              ),
-                              height: max(4.0, height),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFB8F4D2), // mint color
-                                borderRadius: BorderRadius.circular(4),
+                          return Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isLargeRange ? 6.0 : 2.0,
+                            ),
+                            child: Tooltip(
+                              message: "${bar['label']}: ${formatMoney(amount)}",
+                              triggerMode: TooltipTriggerMode.tap,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  AnimatedContainer(
+                                    duration: const Duration(milliseconds: 300),
+                                    width: isLargeRange
+                                        ? 16.0
+                                        : max(
+                                          12.0,
+                                          (constraints.maxWidth - 20) /
+                                              (bars.length * 1.5),
+                                        ),
+                                    height: max(4.0, height),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFB8F4D2),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    label,
+                                    style: const TextStyle(
+                                      color: Color(0xFF64748B),
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            // Label
-                            Text(
-                              label,
-                              style: const TextStyle(
-                                color: Color(0xFF64748B), // slate-500
-                                fontSize: 10,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
+                          );
+                        }).toList(),
+                  ),
+                ),
               ),
             ),
-            const Divider(color: Color(0xFF334155), height: 1), // slate-700
+            const Divider(color: Color(0xFF334155), height: 1),
           ],
         );
       },

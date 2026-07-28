@@ -1,17 +1,19 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show Icons;
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:intl/intl.dart';
+import 'dart:html' as html;
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
   static Database? _db;
 
-  // In-memory data store for Web environment
-  static final Map<String, List<Map<String, dynamic>>> _webDb = {
+  // In-memory data store for Web environment backed by localStorage
+  static Map<String, List<Map<String, dynamic>>> _webDb = {
     'users': [],
     'expenses': [],
     'income': [],
@@ -21,8 +23,40 @@ class DatabaseHelper {
     'debt_payments': [],
   };
   static int _webIdCounter = 1;
+  static bool _webInitialized = false;
+
+  static void _initWebStorage() {
+    if (_webInitialized || !kIsWeb) return;
+    _webInitialized = true;
+    try {
+      final raw = html.window.localStorage['xarji_web_db'];
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        decoded.forEach((key, value) {
+          if (value is List) {
+            _webDb[key] = List<Map<String, dynamic>>.from(
+              value.map((item) => Map<String, dynamic>.from(item as Map)),
+            );
+          }
+        });
+        final counter = html.window.localStorage['xarji_web_counter'];
+        if (counter != null) {
+          _webIdCounter = int.tryParse(counter) ?? 1;
+        }
+      }
+    } catch (_) {}
+  }
+
+  static void _saveWebStorage() {
+    if (!kIsWeb) return;
+    try {
+      html.window.localStorage['xarji_web_db'] = jsonEncode(_webDb);
+      html.window.localStorage['xarji_web_counter'] = _webIdCounter.toString();
+    } catch (_) {}
+  }
 
   static List<Map<String, dynamic>> get _webCategories {
+    _initWebStorage();
     if (!_webDb.containsKey('categories')) {
       _webDb['categories'] = [];
     }
@@ -193,13 +227,14 @@ class DatabaseHelper {
   }
 
   Future _onOpenDB(Database db) async {
-    await db.execute('PRAGMA journal_mode=WAL');
-    await db.execute('PRAGMA synchronous=NORMAL');
+    await db.rawQuery('PRAGMA journal_mode=WAL');
+    await db.rawQuery('PRAGMA synchronous=NORMAL');
   }
 
   Future<Map<String, dynamic>?> createUser(String name, String password) async {
     final cleanName = name.trim();
     if (kIsWeb) {
+      _initWebStorage();
       final exists = _webDb['users']!.any(
         (u) => (u['name'] as String).toLowerCase() == cleanName.toLowerCase(),
       );
@@ -215,6 +250,7 @@ class DatabaseHelper {
         );
       }
 
+      _saveWebStorage();
       return user;
     }
 
@@ -248,6 +284,7 @@ class DatabaseHelper {
   Future<Map<String, dynamic>?> loginUser(String name, String password) async {
     final cleanName = name.trim();
     if (kIsWeb) {
+      _initWebStorage();
       try {
         return _webDb['users']!.firstWhere(
           (u) =>
@@ -494,9 +531,11 @@ class DatabaseHelper {
   // --- EXPENSE OPERATIONS ---
   Future<int> insertExpense(Map<String, dynamic> row) async {
     if (kIsWeb) {
+      _initWebStorage();
       final id = _webIdCounter++;
       final entry = Map<String, dynamic>.from(row)..['id'] = id;
       _webDb['expenses']!.add(entry);
+      _saveWebStorage();
       return id;
     }
     final db = await database;
@@ -505,6 +544,7 @@ class DatabaseHelper {
 
   Future<List<Map<String, dynamic>>> getExpenses(int userId) async {
     if (kIsWeb) {
+      _initWebStorage();
       return _webDb['expenses']!.where((e) => e['user_id'] == userId).toList();
     }
     final db = await database;
@@ -519,9 +559,11 @@ class DatabaseHelper {
   Future<int> updateExpense(Map<String, dynamic> row) async {
     final id = row['id'];
     if (kIsWeb) {
+      _initWebStorage();
       final index = _webDb['expenses']!.indexWhere((e) => e['id'] == id);
       if (index != -1) {
         _webDb['expenses']![index] = Map<String, dynamic>.from(row);
+        _saveWebStorage();
         return 1;
       }
       return 0;
@@ -532,8 +574,10 @@ class DatabaseHelper {
 
   Future<int> deleteExpense(int id) async {
     if (kIsWeb) {
+      _initWebStorage();
       final lenBefore = _webDb['expenses']!.length;
       _webDb['expenses']!.removeWhere((e) => e['id'] == id);
+      _saveWebStorage();
       return lenBefore - _webDb['expenses']!.length;
     }
     final db = await database;
@@ -543,9 +587,11 @@ class DatabaseHelper {
   // --- INCOME OPERATIONS ---
   Future<int> insertIncome(Map<String, dynamic> row) async {
     if (kIsWeb) {
+      _initWebStorage();
       final id = _webIdCounter++;
       final entry = Map<String, dynamic>.from(row)..['id'] = id;
       _webDb['income']!.add(entry);
+      _saveWebStorage();
       return id;
     }
     final db = await database;
@@ -554,6 +600,7 @@ class DatabaseHelper {
 
   Future<List<Map<String, dynamic>>> getIncome(int userId) async {
     if (kIsWeb) {
+      _initWebStorage();
       return _webDb['income']!.where((i) => i['user_id'] == userId).toList();
     }
     final db = await database;
@@ -568,9 +615,11 @@ class DatabaseHelper {
   Future<int> updateIncome(Map<String, dynamic> row) async {
     final id = row['id'];
     if (kIsWeb) {
+      _initWebStorage();
       final index = _webDb['income']!.indexWhere((i) => i['id'] == id);
       if (index != -1) {
         _webDb['income']![index] = Map<String, dynamic>.from(row);
+        _saveWebStorage();
         return 1;
       }
       return 0;
@@ -581,8 +630,10 @@ class DatabaseHelper {
 
   Future<int> deleteIncome(int id) async {
     if (kIsWeb) {
+      _initWebStorage();
       final lenBefore = _webDb['income']!.length;
       _webDb['income']!.removeWhere((i) => i['id'] == id);
+      _saveWebStorage();
       return lenBefore - _webDb['income']!.length;
     }
     final db = await database;
