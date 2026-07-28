@@ -37,25 +37,20 @@ class _LoginScreenState extends State<LoginScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final txProvider = Provider.of<TransactionProvider>(context, listen: false);
 
-    bool success = false;
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
 
-    if (_isSignUp) {
-      success = await authProvider.register(username, password);
-    } else {
-      success = await authProvider.login(username, password);
-    }
+    try {
+      final bool success = _isSignUp
+          ? await authProvider.register(username, password)
+          : await authProvider.login(username, password);
 
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-      });
+      if (!mounted) return;
 
       if (success) {
         final user = authProvider.currentUser;
         if (user != null) {
-          txProvider.fetchAll(user['id'] as int);
+          await txProvider.fetchAll(user['id'] as int);
         }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -67,6 +62,17 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: ${e.toString()}')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
       }
     }
   }
