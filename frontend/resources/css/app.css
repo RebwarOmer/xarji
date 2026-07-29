@@ -9,3 +9,9 @@
     --color-mint: #b8f4d2;
     --color-coral: #ff947a;
 }
+
+html, body {
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+}
