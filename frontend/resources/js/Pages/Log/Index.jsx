@@ -1,34 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { BookOpen, BriefcaseBusiness, Car, CircleHelp, Gift, HeartPulse, Home, Music4, Plane, Receipt, ShoppingBag, Utensils } from 'lucide-react';
+import CategoryBadge from '../../Components/CategoryBadge';
 import AppLayout from '../../Layouts/AppLayout';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const money = (value) => new Intl.NumberFormat('en-IQ', { style: 'currency', currency: 'IQD', maximumFractionDigits: 0 }).format(value);
 
-const categoryOptions = [
-    ['food_drinks', 'Food & Drinks', Utensils],
-    ['transportation', 'Transportation', Car],
-    ['housing', 'Housing', Home],
-    ['bills_utilities', 'Bills & Utilities', Receipt],
-    ['entertainment', 'Entertainment', Music4],
-    ['shopping', 'Shopping', ShoppingBag],
-    ['health', 'Health', HeartPulse],
-    ['education', 'Education', BookOpen],
-    ['travel', 'Travel', Plane],
-    ['work', 'Work', BriefcaseBusiness],
-    ['gifts', 'Gifts', Gift],
-    ['other', 'Other', CircleHelp],
-];
+export default function LogIndex({ entries, filters, categories = [], todayTotal }) {
+    const { t } = useLanguage();
 
-const categoryLabel = (value) => categoryOptions.find(([key]) => key === value)?.[1] ?? value ?? 'Other';
-
-const CategoryBadge = ({ value }) => {
-    const match = categoryOptions.find(([key]) => key === value);
-    const Icon = match?.[2] ?? CircleHelp;
-
-    return <span className="inline-flex items-center gap-2 rounded-full bg-slate-800 px-2.5 py-1 text-slate-200"><Icon className="size-4" />{categoryLabel(value)}</span>;
-};
-
-export default function LogIndex({ entries, filters, categories, todayTotal }) {
     const applyFilters = (event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
@@ -41,57 +20,107 @@ export default function LogIndex({ entries, filters, categories, todayTotal }) {
         router.get(`/log?${params.toString()}`);
     };
 
-    return <AppLayout title="Money log"><Head title="Money log" />
-        <section className="rounded-2xl border border-slate-800 bg-[#111a2b] p-6">
-            <form onSubmit={applyFilters} className="grid gap-4 md:grid-cols-4">
-                <label className="text-sm text-slate-300">Start<input name="start" type="date" defaultValue={filters.start} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" /></label>
-                <label className="text-sm text-slate-300">End<input name="end" type="date" defaultValue={filters.end} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" /></label>
-                <label className="text-sm text-slate-300">Type<select name="category" defaultValue={filters.category} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white"><option value="">All</option>{categories.map((category) => <option key={category} value={category}>{category === 'income' ? 'Income' : categoryLabel(category)}</option>)}</select></label>
-                <label className="text-sm text-slate-300">Search<input name="search" type="text" defaultValue={filters.search} placeholder="Description" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" /></label>
-                <div className="md:col-span-4 flex flex-wrap gap-3">
-                    <button className="rounded-lg bg-mint px-4 py-2 font-semibold text-ink">Apply filters</button>
-                    <Link href="/log" className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300">Clear</Link>
-                </div>
-            </form>
-        </section>
+    return (
+        <AppLayout title={t('log')}>
+            <Head title={t('log')} />
+            <section className="rounded-2xl border border-slate-800 bg-[#111a2b] p-6 shadow-xl">
+                <form onSubmit={applyFilters} className="grid gap-4 md:grid-cols-4">
+                    <label className="text-sm font-semibold text-slate-300">
+                        {t('startDate')}
+                        <input name="start" type="date" defaultValue={filters.start} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-white outline-none focus:border-mint" />
+                    </label>
+                    <label className="text-sm font-semibold text-slate-300">
+                        {t('endDate')}
+                        <input name="end" type="date" defaultValue={filters.end} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-white outline-none focus:border-mint" />
+                    </label>
+                    <label className="text-sm font-semibold text-slate-300">
+                        {t('categoryType')}
+                        <select name="category" defaultValue={filters.category} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-white outline-none focus:border-mint">
+                            <option value="">{t('allCategories')}</option>
+                            {categories.map((category) => {
+                                const slug = typeof category === 'string' ? category : category.slug;
+                                const label = typeof category === 'string' ? (category === 'income' ? 'Income' : category) : category.name;
+                                return <option key={slug} value={slug}>{label}</option>;
+                            })}
+                        </select>
+                    </label>
+                    <label className="text-sm font-semibold text-slate-300">
+                        {t('search')}
+                        <input name="search" type="text" defaultValue={filters.search} placeholder="Description..." className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-white outline-none focus:border-mint" />
+                    </label>
+                    <div className="md:col-span-4 flex flex-wrap gap-3 pt-1">
+                        <button className="rounded-xl bg-mint px-5 py-2.5 font-bold text-ink text-xs hover:opacity-90 shadow-md transition-all">{t('applyFilters')}</button>
+                        <Link href="/log" className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 transition-all">{t('clear')}</Link>
+                    </div>
+                </form>
+            </section>
 
-        <section className="mt-6 rounded-2xl border border-slate-800 bg-slate-950/70 p-6">
-            <div className="rounded-2xl bg-[#111a2b] p-6">
-                <p className="text-sm text-slate-400">Today</p>
-                <p className="mt-2 text-3xl font-semibold text-slate-100">{money(todayTotal)}</p>
-                <p className="mt-2 text-sm text-slate-400">Spending logged today.</p>
-            </div>
-        </section>
-
-        <section className="mt-6 overflow-hidden rounded-2xl border border-slate-800 bg-[#111a2b]">
-            <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm text-slate-300">
-                    <thead className="bg-slate-950/70 text-slate-400">
-                        <tr>
-                            <th className="px-4 py-3">Date</th>
-                            <th className="px-4 py-3">Entry</th>
-                            <th className="px-4 py-3">Amount</th>
-                            <th className="px-4 py-3">Type</th>
-                            <th className="px-4 py-3">Note</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {entries.data.length ? entries.data.map((entry) => <tr key={`${entry.type}-${entry.id}`} className={`border-t border-slate-800 ${entry.type === 'income' ? 'bg-emerald-950/20' : 'bg-slate-950/20'}`}>
-                            <td className="px-4 py-3 whitespace-nowrap">{entry.date}</td>
-                            <td className="px-4 py-3 font-medium text-white">{entry.label}</td>
-                            <td className={`px-4 py-3 whitespace-nowrap font-semibold ${entry.type === 'income' ? 'text-mint' : 'text-slate-100'}`}>{entry.type === 'income' ? '+' : '-'}{money(entry.amount)}</td>
-                            <td className="px-4 py-3">{entry.type === 'income' ? <span className="inline-flex items-center rounded-full border border-emerald-700 px-2.5 py-1 text-xs font-medium text-emerald-400">Income</span> : <CategoryBadge value={entry.category} />}</td>
-                            <td className="px-4 py-3 text-slate-400">{entry.note || '—'}</td>
-                        </tr>) : <tr><td colSpan="5" className="px-4 py-12 text-center text-slate-400">No matching entries.</td></tr>}
-                    </tbody>
-                </table>
-            </div>
-            {entries.links && entries.links.length > 3 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 px-4 py-4 text-sm text-slate-400">
-                <div>{entries.from}–{entries.to} of {entries.total}</div>
-                <div className="flex flex-wrap gap-2">
-                    {entries.links.map((link, index) => <Link key={`${link.label}-${index}`} href={link.url || '#'} preserveScroll className={`rounded-lg px-3 py-2 ${link.active ? 'bg-mint text-ink' : 'bg-slate-900 text-slate-300'} ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`} dangerouslySetInnerHTML={{ __html: link.label }} />)}
+            <section className="mt-6 rounded-2xl border border-slate-800 bg-slate-950/70 p-6">
+                <div className="rounded-2xl bg-[#111a2b] p-6 border border-slate-800 flex items-baseline justify-between">
+                    <div>
+                        <p className="text-sm font-semibold text-slate-400">{t('todaysTotal')}</p>
+                        <p className="mt-1 text-2xl sm:text-3xl font-extrabold text-mint">{money(todayTotal)}</p>
+                    </div>
                 </div>
-            </div>}
-        </section>
-    </AppLayout>;
+            </section>
+
+            <section className="mt-6 overflow-hidden rounded-2xl border border-slate-800 bg-[#111a2b] shadow-xl">
+                <div className="overflow-x-auto">
+                    <table className="min-w-full text-left text-sm text-slate-300">
+                        <thead className="bg-slate-950/70 text-slate-400 border-b border-slate-800">
+                            <tr>
+                                <th className="px-4 py-3.5 font-semibold">{t('date')}</th>
+                                <th className="px-4 py-3.5 font-semibold">{t('entry')}</th>
+                                <th className="px-4 py-3.5 font-semibold">{t('amount')}</th>
+                                <th className="px-4 py-3.5 font-semibold">{t('category')}</th>
+                                <th className="px-4 py-3.5 font-semibold">{t('note')}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {entries.data.length ? entries.data.map((entry) => (
+                                <tr key={`${entry.type}-${entry.id}`} className={`border-t border-slate-800/80 ${entry.type === 'income' ? 'bg-emerald-950/10' : 'bg-slate-950/20'}`}>
+                                    <td className="px-4 py-3.5 whitespace-nowrap text-xs text-slate-400">{entry.date}</td>
+                                    <td className="px-4 py-3.5 font-bold text-white">{entry.label}</td>
+                                    <td className={`px-4 py-3.5 whitespace-nowrap font-extrabold ${entry.type === 'income' ? 'text-mint' : 'text-slate-100'}`}>
+                                        {entry.type === 'income' ? '+' : '-'}{money(entry.amount)}
+                                    </td>
+                                    <td className="px-4 py-3.5">
+                                        {entry.type === 'income' ? (
+                                            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-400">
+                                                Income
+                                            </span>
+                                        ) : (
+                                            <CategoryBadge value={entry.category} categories={categories} />
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3.5 text-xs text-slate-400">{entry.note || '—'}</td>
+                                </tr>
+                            )) : (
+                                <tr>
+                                    <td colSpan="5" className="px-4 py-12 text-center text-slate-400">{t('noEntriesFound')}</td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {entries.links && entries.links.length > 3 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 px-4 py-4 text-sm text-slate-400">
+                        <div>{entries.from}–{entries.to} of {entries.total}</div>
+                        <div className="flex flex-wrap gap-2">
+                            {entries.links.map((link, index) => (
+                                <Link
+                                    key={`${link.label}-${index}`}
+                                    href={link.url || '#'}
+                                    preserveScroll
+                                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${link.active ? 'bg-mint text-ink font-bold' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'} ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`}
+                                    dangerouslySetInnerHTML={{ __html: link.label }}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </section>
+        </AppLayout>
+    );
 }

@@ -17,9 +17,14 @@ class IncomeLockController extends Controller
         $action = $request->string('action')->toString();
         $lock = IncomeLock::firstOrNew(['user_id' => $user->id]);
 
+        $targetRoute = $request->input('redirect_route');
+        if (! in_array($targetRoute, ['income.index', 'qarz.index', 'settings.index'], true)) {
+            $targetRoute = 'settings.index';
+        }
+
         if ($action === 'set') {
             if ($lock->exists && $lock->passcode_hash !== null) {
-                return back()->with('error', 'Income is already locked.');
+                return back()->with('error', 'Lock is already set.');
             }
 
             $lock->passcode_hash = Hash::make($request->string('passcode')->toString());
@@ -30,11 +35,11 @@ class IncomeLockController extends Controller
             // Ensure the session does not remain unlocked after setting a new passcode.
             $request->session()->forget($this->sessionKey($user->id));
 
-            return to_route('income.index')->with('success', 'Income locked.');
+            return to_route($targetRoute)->with('success', 'Lock set successfully.');
         }
 
         if (!$lock->exists || $lock->passcode_hash === null) {
-            return back()->with('error', 'No income lock is currently set.');
+            return back()->with('error', 'No lock is currently set.');
         }
 
         $currentPasscode = $request->string('current_passcode')->toString();
@@ -49,26 +54,30 @@ class IncomeLockController extends Controller
             $lock->save();
 
             // Do not persist an "unlocked" session when changing the passcode.
-            return to_route('income.index')->with('success', 'Income passcode changed.');
+            return to_route($targetRoute)->with('success', 'Passcode changed successfully.');
         }
 
         if ($action === 'disable') {
             $lock->delete();
             $request->session()->forget($this->sessionKey($user->id));
 
-            return to_route('income.index')->with('success', 'Income lock disabled.');
+            return to_route($targetRoute)->with('success', 'Lock disabled.');
         }
 
-        return back()->with('error', 'Unable to update income lock.');
+        return back()->with('error', 'Unable to update lock.');
     }
 
     public function unlock(UnlockIncomeRequest $request): RedirectResponse
     {
         $user = $request->user();
         $lock = IncomeLock::where('user_id', $user->id)->first();
+        $targetRoute = $request->input('redirect_route');
+        if (! in_array($targetRoute, ['income.index', 'qarz.index'], true)) {
+            $targetRoute = 'income.index';
+        }
 
         if ($lock === null || $lock->passcode_hash === null) {
-            return to_route('income.index')->with('error', 'No income lock is configured.');
+            return to_route($targetRoute)->with('error', 'No lock is configured.');
         }
 
         if ($lock->locked_until !== null && $lock->locked_until->isFuture()) {
@@ -91,12 +100,9 @@ class IncomeLockController extends Controller
         $lock->locked_until = null;
         $lock->save();
 
-        // Persist an "unlocked" session flag while the user remains on the
-        // Income page. The frontend will clear this flag when the user leaves
-        // the page so access is restricted again.
         $request->session()->put($this->sessionKey($user->id), true);
 
-        return to_route('income.index', ['unlocked' => 1])->with('success', 'Income unlocked for this view.');
+        return to_route($targetRoute, ['unlocked' => 1])->with('success', 'Unlocked for this view.');
     }
 
     public function clearUnlock(Request $request)

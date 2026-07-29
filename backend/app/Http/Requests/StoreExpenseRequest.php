@@ -16,7 +16,7 @@ class StoreExpenseRequest extends FormRequest
         return [
             'item_name' => ['required', 'string', 'max:120'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:100000000'],
-            'category' => ['required', 'string', 'in:'.implode(',', \App\Models\Expense::CATEGORY_OPTIONS)],
+            'category' => ['required', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:500'],
             'spent_on' => ['nullable', 'date', 'before_or_equal:today'],
         ];

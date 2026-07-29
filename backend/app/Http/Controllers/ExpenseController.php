@@ -17,12 +17,13 @@ class ExpenseController extends Controller
     public function index(): Response
     {
         $expenses = Expense::query()->whereDate('spent_on', today())->latest()->get();
+        $categories = $this->allCategoriesForUser();
 
         return Inertia::render('Expenses/Index', [
             'expenses' => $expenses->map(fn (Expense $expense) => $this->expenseData($expense))->values(),
             'todayTotal' => round($expenses->sum(fn (Expense $expense) => (float) $expense->amount), 2),
             'today' => today()->toDateString(),
-            'categories' => Expense::CATEGORY_OPTIONS,
+            'categories' => $categories,
         ]);
     }
 
@@ -170,5 +171,17 @@ class ExpenseController extends Controller
         } catch (\Throwable $exception) {
             return 0.0;
         }
+    }
+
+    private function allCategoriesForUser(): array
+    {
+        $custom = \App\Models\Category::all()->map(fn (\App\Models\Category $cat) => [
+            'slug' => $cat->slug,
+            'name' => $cat->name,
+            'icon' => $cat->icon,
+            'is_default' => false,
+        ])->toArray();
+
+        return array_merge(SettingsController::DEFAULT_CATEGORIES, $custom);
     }
 }

@@ -9,6 +9,7 @@ notes.txt
 
 # Local assets and generated files
 /xarjilogo.png
+/logo.png
 /backend/public/xarjilogo.png
 
 # Dependencies and generated builds

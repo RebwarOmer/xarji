@@ -50,7 +50,15 @@ class EnsureIncomeUnlocked
         }
 
         if ($request->wantsJson() || $request->expectsJson()) {
-            abort(403, 'Income access is locked.');
+            abort(403, 'Access is locked.');
+        }
+
+        if (str_starts_with($routeName ?? '', 'qarz.')) {
+            return Inertia::render('Qarz/Index', [
+                'qarzs' => [],
+                'lockEnabled' => true,
+                'locked' => true,
+            ]);
         }
 
         return Inertia::render('Income/Index', [

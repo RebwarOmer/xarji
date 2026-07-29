@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SafeEncrypted;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -29,11 +30,16 @@ class Expense extends Model
     protected function casts(): array
     {
         return [
-            'item_name' => 'encrypted',
-            'amount' => 'encrypted',
-            'note' => 'encrypted',
+            'item_name' => SafeEncrypted::class,
+            'amount' => SafeEncrypted::class,
+            'note' => SafeEncrypted::class,
             'spent_on' => 'date',
         ];
+    }
+
+    protected function setSpentOnAttribute($value): void
+    {
+        $this->attributes['spent_on'] = \Illuminate\Support\Carbon::parse($value)->format('Y-m-d');
     }
 
     protected static function booted(): void

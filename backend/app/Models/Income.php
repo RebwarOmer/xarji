@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SafeEncrypted;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -14,9 +15,9 @@ class Income extends Model
     protected function casts(): array
     {
         return [
-            'source' => 'encrypted',
-            'amount' => 'encrypted',
-            'note' => 'encrypted',
+            'source' => SafeEncrypted::class,
+            'amount' => SafeEncrypted::class,
+            'note' => SafeEncrypted::class,
             'received_on' => 'date',
         ];
     }

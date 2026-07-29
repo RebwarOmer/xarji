@@ -1,56 +1,6 @@
 import { Head } from '@inertiajs/react';
 
-// Reusable SVG Logo Component - Zero external assets, perfectly transparent, fully vector.
-function XarjiLogo({ className = "h-24 w-24" }) {
-    return (
-        <svg 
-            viewBox="0 0 100 100" 
-            fill="none" 
-            xmlns="http://www.w3.org/2000/svg" 
-            className={className}
-        >
-            <defs>
-                {/* Clean, premium gradient matching your financial app concept */}
-                <linearGradient id="xarji-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#22d3ee" /> {/* Vibrant Cyan */}
-                    <stop offset="60%" stopColor="#0ea5e9" /> {/* Sky Blue */}
-                    <stop offset="100%" stopColor="#2563eb" /> {/* Deep Blue */}
-                </linearGradient>
-            </defs>
-            
-            {/* 1. Main arrow diagonal line (going up-left) */}
-            <path 
-                d="M 25 25 L 75 75" 
-                stroke="url(#xarji-gradient)" 
-                strokeWidth="9" 
-                strokeLinecap="round" 
-            />
-            
-            {/* 2. Arrow head pointing up-left */}
-            <path 
-                d="M 45 25 L 25 25 L 25 45" 
-                stroke="url(#xarji-gradient)" 
-                strokeWidth="9" 
-                strokeLinecap="round" 
-                strokeLinejoin="round" 
-            />
-            
-            {/* 3. Opposing diagonal with a premium break in the middle for depth */}
-            <path 
-                d="M 75 25 L 58 42" 
-                stroke="url(#xarji-gradient)" 
-                strokeWidth="9" 
-                strokeLinecap="round" 
-            />
-            <path 
-                d="M 42 58 L 25 75" 
-                stroke="url(#xarji-gradient)" 
-                strokeWidth="9" 
-                strokeLinecap="round" 
-            />
-        </svg>
-    );
-}
+import logo from '../../../images/logo.png';
 
 export default function Login() {
     return (
@@ -62,9 +12,13 @@ export default function Login() {
 
             <div className="relative z-10 w-full max-w-sm rounded-[2rem] border border-slate-800/60 bg-[#121b30]/80 backdrop-blur-md p-10 text-center shadow-2xl shadow-black/40">
                 
-                {/* Centered Code-Based Logo & Brand Title */}
+                {/* Centered Image Logo & Brand Title */}
                 <div className="flex flex-col items-center justify-center mb-10">
-                    <XarjiLogo className="h-20 w-20 drop-shadow-[0_0_25px_rgba(34,211,238,0.25)]" />
+                    <img 
+                        src={logo} 
+                        alt="Xarji Logo" 
+                        className="h-20 w-20 object-contain drop-shadow-[0_0_25px_rgba(34,211,238,0.3)]" 
+                    />
                     <h1 className="mt-4 text-3xl font-extrabold uppercase tracking-[0.25em] text-white">
                         Xarji
                     </h1>
