@@ -173,6 +173,10 @@ class TransactionProvider extends ChangeNotifier {
     final id = await _dbHelper.insertExpense(row);
     if (id > 0) {
       await fetchTotals(userId);
+      await fetchExpenses(userId);
+      if (_logEntries.isNotEmpty) {
+        await fetchLogPage(userId, offset: 0);
+      }
       notifyListeners();
       return true;
     }
@@ -200,6 +204,10 @@ class TransactionProvider extends ChangeNotifier {
     final count = await _dbHelper.updateExpense(row);
     if (count > 0) {
       await fetchTotals(userId);
+      await fetchExpenses(userId);
+      if (_logEntries.isNotEmpty) {
+        await fetchLogPage(userId, offset: 0);
+      }
       notifyListeners();
       return true;
     }
@@ -210,6 +218,10 @@ class TransactionProvider extends ChangeNotifier {
     final count = await _dbHelper.deleteExpense(id);
     if (count > 0) {
       await fetchTotals(userId);
+      await fetchExpenses(userId);
+      if (_logEntries.isNotEmpty) {
+        await fetchLogPage(userId, offset: 0);
+      }
       notifyListeners();
       return true;
     }
@@ -234,6 +246,10 @@ class TransactionProvider extends ChangeNotifier {
     final id = await _dbHelper.insertIncome(row);
     if (id > 0) {
       await fetchTotals(userId);
+      await fetchIncome(userId);
+      if (_logEntries.isNotEmpty) {
+        await fetchLogPage(userId, offset: 0);
+      }
       notifyListeners();
       return true;
     }
@@ -259,6 +275,10 @@ class TransactionProvider extends ChangeNotifier {
     final count = await _dbHelper.updateIncome(row);
     if (count > 0) {
       await fetchTotals(userId);
+      await fetchIncome(userId);
+      if (_logEntries.isNotEmpty) {
+        await fetchLogPage(userId, offset: 0);
+      }
       notifyListeners();
       return true;
     }
@@ -269,6 +289,10 @@ class TransactionProvider extends ChangeNotifier {
     final count = await _dbHelper.deleteIncome(id);
     if (count > 0) {
       await fetchTotals(userId);
+      await fetchIncome(userId);
+      if (_logEntries.isNotEmpty) {
+        await fetchLogPage(userId, offset: 0);
+      }
       notifyListeners();
       return true;
     }

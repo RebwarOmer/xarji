@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:provider/provider.dart';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
+
 import '../providers/auth_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../providers/lock_provider.dart';
@@ -755,12 +758,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         void runExport() async {
           final backupData = await txProvider.exportBackup(userId);
-          final jsonStr = const JsonEncoder.withIndent(
-            '  ',
-          ).convert(backupData);
+          final jsonStr = const JsonEncoder.withIndent('  ').convert(backupData);
+          final bytes = utf8.encode(jsonStr);
 
-          if (kIsWeb) {
-            await Clipboard.setData(ClipboardData(text: jsonStr));
+          try {
+            String? savedPath;
+            if (kIsWeb) {
+              savedPath = await FilePicker.platform.saveFile(
+                dialogTitle: 'Save Backup JSON',
+                fileName: 'xarji_backup.json',
+                bytes: bytes,
+                type: FileType.custom,
+                allowedExtensions: ['json'],
+              );
+            } else {
+              final dir = await getApplicationDocumentsDirectory();
+              savedPath = "${dir.path}/xarji_backup.json";
+              final file = File(savedPath);
+              await file.writeAsString(jsonStr);
+
+              try {
+                final userPickPath = await FilePicker.platform.saveFile(
+                  dialogTitle: 'Save Backup JSON',
+                  fileName: 'xarji_backup.json',
+                  bytes: bytes,
+                  type: FileType.custom,
+                  allowedExtensions: ['json'],
+                );
+                if (userPickPath != null && userPickPath.isNotEmpty) {
+                  savedPath = userPickPath;
+                }
+              } catch (_) {}
+            }
+
             if (mounted) {
               Navigator.of(context).pop();
               showDialog(
@@ -769,18 +799,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     (context) => AlertDialog(
                       backgroundColor: Theme.of(context).colorScheme.surface,
                       title: Text(
-                        L10n.tr(context, 'backup_copied'),
+                        L10n.tr(context, 'backup_saved'),
                         style: const TextStyle(color: Colors.white),
                       ),
                       content: Text(
-                        L10n.tr(context, 'backup_copied_desc'),
+                        "${L10n.tr(context, 'backup_saved_to')}\n${savedPath ?? 'xarji_backup.json'}",
                         style: const TextStyle(color: Color(0xFFCBD5E1)),
                       ),
                       actions: [
                         TextButton(
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: jsonStr));
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  L10n.tr(this.context, 'copied_json_backup'),
+                                ),
+                              ),
+                            );
+                          },
+                          child: Text(
+                            L10n.tr(context, 'copy_json_instead'),
+                            style: const TextStyle(color: Color(0xFF94A3B8)),
+                          ),
+                        ),
+                        TextButton(
                           onPressed: () => Navigator.of(context).pop(),
                           child: Text(
-                            L10n.tr(context, 'done'),
+                            L10n.tr(context, 'ok'),
                             style: const TextStyle(color: Color(0xFFB8F4D2)),
                           ),
                         ),
@@ -788,145 +835,168 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
               );
             }
-          } else {
-            try {
-              final path = "${Directory.current.path}/xarji_backup.json";
-              final file = File(path);
-              await file.writeAsString(jsonStr);
-
-              if (mounted) {
-                Navigator.of(context).pop();
-                showDialog(
-                  context: this.context,
-                  builder:
-                      (context) => AlertDialog(
-                        backgroundColor: Theme.of(context).colorScheme.surface,
-                        title: Text(
-                          L10n.tr(context, 'backup_saved'),
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                        content: Text(
-                          "${L10n.tr(context, 'backup_saved_to')}\n$path",
-                          style: const TextStyle(color: Color(0xFFCBD5E1)),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () {
-                              Clipboard.setData(ClipboardData(text: jsonStr));
-                              Navigator.of(context).pop();
-                            },
-                            child: Text(
-                              L10n.tr(context, 'copy_json_instead'),
-                              style: const TextStyle(color: Color(0xFF94A3B8)),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: Text(
-                              L10n.tr(context, 'ok'),
-                              style: const TextStyle(color: Color(0xFFB8F4D2)),
-                            ),
-                          ),
-                        ],
-                      ),
-                );
-              }
-            } catch (_) {
-              await Clipboard.setData(ClipboardData(text: jsonStr));
-              if (mounted) {
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(this.context).showSnackBar(
-                  SnackBar(
-                    content: Text(L10n.tr(this.context, 'copied_json_backup')),
-                  ),
-                );
-              }
+          } catch (_) {
+            await Clipboard.setData(ClipboardData(text: jsonStr));
+            if (mounted) {
+              Navigator.of(context).pop();
+              ScaffoldMessenger.of(this.context).showSnackBar(
+                SnackBar(
+                  content: Text(L10n.tr(this.context, 'copied_json_backup')),
+                ),
+              );
             }
           }
         }
 
         void runImport() async {
           _importJsonController.clear();
+
+          Future<void> processImport(
+            String jsonText,
+            BuildContext dialogCtx,
+          ) async {
+            if (jsonText.trim().isEmpty) return;
+            try {
+              final parsed = jsonDecode(jsonText.trim());
+              final success = await txProvider.importBackup(userId, parsed);
+              if (dialogCtx.mounted) {
+                Navigator.of(dialogCtx).pop();
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      success
+                          ? L10n.tr(this.context, 'database_restored')
+                          : L10n.tr(this.context, 'import_failed'),
+                    ),
+                  ),
+                );
+              }
+            } catch (_) {
+              if (dialogCtx.mounted) {
+                ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                  SnackBar(content: Text(L10n.tr(dialogCtx, 'invalid_json'))),
+                );
+              }
+            }
+          }
+
           showDialog(
             context: context,
             builder:
-                (context) => AlertDialog(
-                  backgroundColor: Theme.of(context).colorScheme.surface,
+                (dlgContext) => AlertDialog(
+                  backgroundColor: Theme.of(dlgContext).colorScheme.surface,
                   title: Text(
-                    L10n.tr(context, 'paste_backup_json'),
+                    L10n.tr(dlgContext, 'import_json'),
                     style: const TextStyle(color: Colors.white),
                   ),
                   content: SizedBox(
                     width: 380,
-                    child: TextField(
-                      controller: _importJsonController,
-                      maxLines: 6,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                      ),
-                      decoration: InputDecoration(
-                        hintText:
-                            '{ "expenses": [...], "income": [...], "categories": [...] }',
-                        hintStyle: const TextStyle(color: Color(0xFF475569)),
-                        filled: true,
-                        fillColor: const Color(0xFF0D1321),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0xFF334155),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            final result = await FilePicker.platform.pickFiles(
+                              type: FileType.custom,
+                              allowedExtensions: ['json'],
+                              withData: true,
+                            );
+                            if (result != null && result.files.isNotEmpty) {
+                              final file = result.files.first;
+                              String content = '';
+                              if (file.bytes != null) {
+                                content = utf8.decode(file.bytes!);
+                              } else if (file.path != null) {
+                                content = await File(file.path!).readAsString();
+                              }
+                              if (content.isNotEmpty && dlgContext.mounted) {
+                                await processImport(content, dlgContext);
+                              }
+                            }
+                          },
+                          icon: const Icon(Icons.file_upload_outlined),
+                          label: Text(
+                            L10n.tr(dlgContext, 'upload_json_file'),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0xFFB8F4D2),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF10B981),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
-                          borderRadius: BorderRadius.circular(8),
                         ),
-                      ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: const [
+                            Expanded(child: Divider(color: Color(0xFF334155))),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 8.0),
+                              child: Text(
+                                "OR PASTE RAW JSON",
+                                style: TextStyle(
+                                  color: Color(0xFF64748B),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Divider(color: Color(0xFF334155))),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: _importJsonController,
+                          maxLines: 4,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontFamily: 'monospace',
+                          ),
+                          decoration: InputDecoration(
+                            hintText:
+                                '{ "expenses": [...], "income": [...], "categories": [...] }',
+                            hintStyle: const TextStyle(
+                              color: Color(0xFF475569),
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFF0D1321),
+                            enabledBorder: OutlineInputBorder(
+                              borderSide: const BorderSide(
+                                color: Color(0xFF334155),
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderSide: const BorderSide(
+                                color: Color(0xFFB8F4D2),
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   actions: [
                     TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () => Navigator.of(dlgContext).pop(),
                       child: Text(
-                        L10n.tr(context, 'cancel'),
+                        L10n.tr(dlgContext, 'cancel'),
                         style: const TextStyle(color: Color(0xFF94A3B8)),
                       ),
                     ),
                     TextButton(
-                      onPressed: () async {
-                        final text = _importJsonController.text.trim();
-                        if (text.isEmpty) return;
-                        try {
-                          final parsed = jsonDecode(text);
-                          final success = await txProvider.importBackup(
-                            userId,
-                            parsed,
-                          );
-                          if (context.mounted) {
-                            Navigator.of(context).pop(); // dialog
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  success
-                                      ? L10n.tr(context, 'database_restored')
-                                      : L10n.tr(context, 'import_failed'),
-                                ),
-                              ),
-                            );
-                          }
-                        } catch (_) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(L10n.tr(context, 'invalid_json')),
-                            ),
-                          );
-                        }
-                      },
+                      onPressed:
+                          () => processImport(
+                            _importJsonController.text,
+                            dlgContext,
+                          ),
                       child: Text(
-                        L10n.tr(context, 'import'),
+                        L10n.tr(dlgContext, 'import'),
                         style: const TextStyle(
                           color: Color(0xFFB8F4D2),
                           fontWeight: FontWeight.bold,

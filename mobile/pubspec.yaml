@@ -39,6 +39,7 @@ dependencies:
   intl: ^0.20.3
   sqflite_common_ffi: ^2.3.4+1
   sqlite3_flutter_libs: ^0.5.25
+  file_picker: ^8.1.7
 
 dev_dependencies:
   flutter_test:

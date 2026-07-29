@@ -125,9 +125,18 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
   @override
   Widget build(BuildContext context) {
     final txProvider = Provider.of<TransactionProvider>(context);
-    final auth = Provider.of<AuthProvider>(context).currentUser;
-    final userId = auth != null ? auth['id'] as int : 0;
-    Provider.of<SettingsProvider>(context);
+    final authProvider = Provider.of<AuthProvider>(context);
+    final userId = authProvider.currentUser != null
+        ? authProvider.currentUser!['id'] as int
+        : 0;
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final cardColor = Theme.of(context).cardColor;
+    final borderColor = Theme.of(context).dividerColor;
+    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final subtextColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final primaryColor = isDark ? const Color(0xFFB8F4D2) : const Color(0xFF10B981);
 
     final filterCategories = [
       {'key': '', 'name': L10n.tr(context, 'all')},
@@ -142,15 +151,15 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
     final isLoading = txProvider.isLogLoading;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1321),
+      backgroundColor: bgColor,
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               L10n.tr(context, 'personal_spending'),
-              style: const TextStyle(
-                color: Color(0xFF64748B),
+              style: TextStyle(
+                color: subtextColor,
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.5,
@@ -159,15 +168,15 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
             const SizedBox(height: 2),
             Text(
               L10n.tr(context, 'money_log'),
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: textColor,
                 fontWeight: FontWeight.bold,
                 fontSize: 20,
               ),
             ),
           ],
         ),
-        backgroundColor: const Color(0xFF111A2B),
+        backgroundColor: cardColor,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -175,13 +184,12 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Filtering Form Expandable Panel
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF111A2B),
+                color: cardColor,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF1E293B)),
+                border: Border.all(color: borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,24 +212,23 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      // Category Filter dropdown
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               L10n.tr(context, 'type'),
-                              style: const TextStyle(
-                                color: Color(0xFFCBD5E1),
+                              style: TextStyle(
+                                color: subtextColor,
                                 fontSize: 12,
                               ),
                             ),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
-                              initialValue: _selectedCategory,
-                              dropdownColor: const Color(0xFF1E293B),
-                              style: const TextStyle(
-                                color: Colors.white,
+                              value: _selectedCategory,
+                              dropdownColor: cardColor,
+                              style: TextStyle(
+                                color: textColor,
                                 fontSize: 13,
                               ),
                               decoration: _buildFilterInputDecoration(),
@@ -245,23 +252,22 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      // Text Search Input
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               L10n.tr(context, 'search'),
-                              style: const TextStyle(
-                                color: Color(0xFFCBD5E1),
+                              style: TextStyle(
+                                color: subtextColor,
                                 fontSize: 12,
                               ),
                             ),
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: _searchController,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: textColor,
                                 fontSize: 13,
                               ),
                               decoration: _buildFilterInputDecoration(
@@ -277,12 +283,11 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      // Clear button
                       OutlinedButton(
                         onPressed: _clearFilters,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFCBD5E1),
-                          side: const BorderSide(color: Color(0xFF334155)),
+                          foregroundColor: subtextColor,
+                          side: BorderSide(color: borderColor),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(100),
                           ),
@@ -298,10 +303,7 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                 ],
               ),
             ),
-
             const SizedBox(height: 20),
-
-            // 2. Today Summary Card
             FutureBuilder<double>(
               future: txProvider.getTodayExpenseTotal(userId),
               builder: (context, snapshot) {
@@ -309,32 +311,33 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                 return Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: const Color(0x660F172A),
+                    color: cardColor,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFF1E293B)),
+                    border: Border.all(color: borderColor),
                   ),
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF111A2B),
+                      color: isDark ? const Color(0xFF111A2B) : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: borderColor),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           L10n.tr(context, 'today'),
-                          style: const TextStyle(
-                            color: Color(0xFF94A3B8),
+                          style: TextStyle(
+                            color: subtextColor,
                             fontSize: 12,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           _formatMoney(todayTotal),
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: textColor,
                             fontSize: 26,
                             fontWeight: FontWeight.bold,
                           ),
@@ -342,8 +345,8 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                         const SizedBox(height: 2),
                         Text(
                           L10n.tr(context, 'spending_logged_today'),
-                          style: const TextStyle(
-                            color: Color(0xFF64748B),
+                          style: TextStyle(
+                            color: subtextColor,
                             fontSize: 12,
                           ),
                         ),
@@ -353,23 +356,19 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                 );
               },
             ),
-
             const SizedBox(height: 20),
-
-            // 3. Combined Transaction Log Table Layout
             Container(
               decoration: BoxDecoration(
-                color: const Color(0xFF111A2B),
+                color: cardColor,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF1E293B)),
+                border: Border.all(color: borderColor),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: Column(
                   children: [
-                    // Table Header
                     Container(
-                      color: const Color(0x80090D16),
+                      color: isDark ? const Color(0x80090D16) : const Color(0xFFF1F5F9),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 12,
@@ -380,8 +379,8 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                             flex: 3,
                             child: Text(
                               L10n.tr(context, 'entry'),
-                              style: const TextStyle(
-                                color: Color(0xFF94A3B8),
+                              style: TextStyle(
+                                color: subtextColor,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12,
                               ),
@@ -391,8 +390,8 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                             flex: 2,
                             child: Text(
                               L10n.tr(context, 'amount'),
-                              style: const TextStyle(
-                                color: Color(0xFF94A3B8),
+                              style: TextStyle(
+                                color: subtextColor,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12,
                               ),
@@ -402,8 +401,8 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                             flex: 2,
                             child: Text(
                               L10n.tr(context, 'type'),
-                              style: const TextStyle(
-                                color: Color(0xFF94A3B8),
+                              style: TextStyle(
+                                color: subtextColor,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12,
                               ),
@@ -412,15 +411,14 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                         ],
                       ),
                     ),
-                    // Table Rows
                     if (entries.isEmpty && !isLoading)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 40.0),
                         child: Center(
                           child: Text(
                             L10n.tr(context, 'no_matching_entries'),
-                            style: const TextStyle(
-                              color: Color(0xFF64748B),
+                            style: TextStyle(
+                              color: subtextColor,
                               fontSize: 14,
                             ),
                           ),
@@ -432,8 +430,8 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: entries.length,
                         separatorBuilder:
-                            (_, __) => const Divider(
-                              color: Color(0xFF1E293B),
+                            (_, __) => Divider(
+                              color: borderColor,
                               height: 1,
                             ),
                         itemBuilder: (context, index) {
@@ -446,8 +444,8 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                           return Container(
                             color:
                                 isIncome
-                                    ? const Color(0x0F10B981)
-                                    : const Color(0x080F172A),
+                                    ? (isDark ? const Color(0x0F10B981) : const Color(0x1A10B981))
+                                    : (isDark ? const Color(0x080F172A) : Colors.transparent),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 14,
@@ -462,21 +460,22 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                                     children: [
                                       Text(
                                         entry['label'] as String,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w600,
+                                        style: TextStyle(
+                                          color: textColor,
+                                          fontWeight: FontWeight.bold,
                                           fontSize: 14,
                                         ),
                                       ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: 2),
                                       Text(
                                         note.isNotEmpty
                                             ? "$date · $note"
                                             : date,
-                                        style: const TextStyle(
-                                          color: Color(0xFF64748B),
+                                        style: TextStyle(
+                                          color: subtextColor,
                                           fontSize: 11,
                                         ),
+                                        maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ],
@@ -489,8 +488,8 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                                     style: TextStyle(
                                       color:
                                           isIncome
-                                              ? const Color(0xFFB8F4D2)
-                                              : Colors.white,
+                                              ? primaryColor
+                                              : textColor,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13,
                                     ),
@@ -509,29 +508,24 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                                                     vertical: 4,
                                                   ),
                                               decoration: BoxDecoration(
+                                                color: const Color(
+                                                  0xFF10B981,
+                                                ).withOpacity(0.15),
                                                 borderRadius:
-                                                    BorderRadius.circular(100),
-                                                border: Border.all(
-                                                  color: const Color(
-                                                    0x6610B981,
-                                                  ),
-                                                ),
-                                                color: const Color(0x1A10B981),
+                                                    BorderRadius.circular(6),
                                               ),
                                               child: Text(
                                                 L10n.tr(context, 'income'),
-                                                style: const TextStyle(
-                                                  color: Color(0xFF34D399),
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w500,
+                                                style: TextStyle(
+                                                  color: primaryColor,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
                                                 ),
                                               ),
                                             )
                                             : CategoryBadge(
                                               categoryKey:
                                                   entry['category'] as String,
-                                              fontSize: 9,
-                                              iconSize: 11,
                                             ),
                                   ),
                                 ),
@@ -540,33 +534,46 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                           );
                         },
                       ),
-                      if (isLoading)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 20.0),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: Color(0xFFB8F4D2),
-                            ),
-                          ),
-                        ),
-                      if (hasMore && !isLoading)
+                      if (hasMore)
                         Padding(
                           padding: const EdgeInsets.all(16.0),
-                          child: Center(
+                          child: SizedBox(
+                            width: double.infinity,
                             child: OutlinedButton(
-                              onPressed: () {
-                                _loadLogPage(offset: entries.length);
-                              },
+                              onPressed:
+                                  isLoading
+                                      ? null
+                                      : () => _loadLogPage(
+                                        offset: entries.length,
+                                      ),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFFB8F4D2),
-                                side: const BorderSide(
-                                  color: Color(0xFF334155),
+                                side: BorderSide(
+                                  color: borderColor,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(100),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
                                 ),
                               ),
-                              child: Text(L10n.tr(context, 'load_more')),
+                              child:
+                                  isLoading
+                                      ? SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: primaryColor,
+                                        ),
+                                      )
+                                      : Text(
+                                        L10n.tr(context, 'load_more'),
+                                        style: TextStyle(
+                                          color: textColor,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                             ),
                           ),
                         ),
@@ -587,13 +594,20 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
     DateTime? date,
     VoidCallback onTap,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final subtextColor = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
+    final inputBg = isDark ? const Color(0xFF0D1321) : const Color(0xFFF8FAFC);
+    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+    final primaryColor = isDark ? const Color(0xFFB8F4D2) : const Color(0xFF10B981);
+
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12),
+            style: TextStyle(color: subtextColor, fontSize: 12),
           ),
           const SizedBox(height: 6),
           InkWell(
@@ -601,9 +615,9 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
+                color: inputBg,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF334155)),
+                border: Border.all(color: borderColor),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -614,13 +628,13 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
                         : "Any",
                     style: TextStyle(
                       color:
-                          date != null ? Colors.white : const Color(0xFF475569),
+                          date != null ? textColor : (isDark ? const Color(0xFF475569) : const Color(0xFF94A3B8)),
                       fontSize: 13,
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.calendar_today,
-                    color: Color(0xFFB8F4D2),
+                    color: primaryColor,
                     size: 16,
                   ),
                 ],
@@ -633,19 +647,27 @@ class _MoneyLogScreenState extends State<MoneyLogScreen> {
   }
 
   InputDecoration _buildFilterInputDecoration({String? hint}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 13),
+      hintStyle: TextStyle(
+        color: isDark ? const Color(0xFF475569) : const Color(0xFF94A3B8),
+        fontSize: 13,
+      ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF334155)),
+        borderSide: BorderSide(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFB8F4D2)),
+        borderSide: BorderSide(
+          color: isDark ? const Color(0xFFB8F4D2) : const Color(0xFF10B981),
+        ),
       ),
       filled: true,
-      fillColor: const Color(0xFF0F172A),
+      fillColor: isDark ? const Color(0xFF0D1321) : const Color(0xFFF8FAFC),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     );
   }

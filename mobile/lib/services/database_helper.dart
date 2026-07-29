@@ -6,7 +6,7 @@ import 'package:flutter/material.dart' show Icons;
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:intl/intl.dart';
-import 'dart:html' as html;
+import 'web_storage.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -29,7 +29,7 @@ class DatabaseHelper {
     if (_webInitialized || !kIsWeb) return;
     _webInitialized = true;
     try {
-      final raw = html.window.localStorage['xarji_web_db'];
+      final raw = getWebStorage('xarji_web_db');
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
         decoded.forEach((key, value) {
@@ -39,7 +39,7 @@ class DatabaseHelper {
             );
           }
         });
-        final counter = html.window.localStorage['xarji_web_counter'];
+        final counter = getWebStorage('xarji_web_counter');
         if (counter != null) {
           _webIdCounter = int.tryParse(counter) ?? 1;
         }
@@ -50,8 +50,8 @@ class DatabaseHelper {
   static void _saveWebStorage() {
     if (!kIsWeb) return;
     try {
-      html.window.localStorage['xarji_web_db'] = jsonEncode(_webDb);
-      html.window.localStorage['xarji_web_counter'] = _webIdCounter.toString();
+      setWebStorage('xarji_web_db', jsonEncode(_webDb));
+      setWebStorage('xarji_web_counter', _webIdCounter.toString());
     } catch (_) {}
   }
 

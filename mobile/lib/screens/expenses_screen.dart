@@ -386,19 +386,28 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     final txProvider = Provider.of<TransactionProvider>(context);
     final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final cardColor = Theme.of(context).cardColor;
+    final borderColor = Theme.of(context).dividerColor;
+    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final subtextColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final primaryColor = isDark ? const Color(0xFFB8F4D2) : const Color(0xFF10B981);
+    final inputBgColor = isDark ? const Color(0xFF0D1321) : const Color(0xFFF8FAFC);
+
     final todayExpenses =
         txProvider.expenses.where((e) => e['spent_on'] == todayStr).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1321),
+      backgroundColor: bgColor,
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               L10n.tr(context, 'personal_spending'),
-              style: const TextStyle(
-                color: Color(0xFF64748B),
+              style: TextStyle(
+                color: subtextColor,
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.5,
@@ -407,15 +416,15 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             const SizedBox(height: 2),
             Text(
               L10n.tr(context, 'expenses'),
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: textColor,
                 fontWeight: FontWeight.bold,
                 fontSize: 20,
               ),
             ),
           ],
         ),
-        backgroundColor: const Color(0xFF111A2B),
+        backgroundColor: cardColor,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -427,9 +436,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF162033),
+                color: cardColor,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF1E293B)),
+                border: Border.all(color: borderColor),
               ),
               child: Form(
                 key: _formKey,
@@ -438,8 +447,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   children: [
                     Text(
                       L10n.tr(context, 'add_expense'),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: textColor,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -449,7 +458,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _itemNameController,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: textColor, fontSize: 14),
                       decoration: _buildInputDecoration(""),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
@@ -466,7 +475,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: textColor, fontSize: 14),
                       decoration: _buildInputDecoration(""),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
@@ -496,7 +505,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _noteController,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: textColor, fontSize: 14),
                       decoration: _buildInputDecoration(""),
                     ),
                     const SizedBox(height: 16),
@@ -510,23 +519,23 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           vertical: 14,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A),
+                          color: inputBgColor,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFF334155)),
+                          border: Border.all(color: borderColor),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               DateFormat('yyyy-MM-dd').format(_selectedDate),
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: textColor,
                                 fontSize: 14,
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.calendar_today,
-                              color: Color(0xFFB8F4D2),
+                              color: primaryColor,
                               size: 18,
                             ),
                           ],
@@ -540,8 +549,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       child: ElevatedButton(
                         onPressed: _submitExpense,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFB8F4D2),
-                          foregroundColor: const Color(0xFF162033),
+                          backgroundColor: primaryColor,
+                          foregroundColor: isDark ? const Color(0xFF162033) : Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -567,32 +576,33 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0x660F172A),
+                color: cardColor,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF1E293B)),
+                border: Border.all(color: borderColor),
               ),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF111A2B),
+                  color: isDark ? const Color(0xFF111A2B) : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: borderColor),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       L10n.tr(context, 'today'),
-                      style: const TextStyle(
-                        color: Color(0xFF94A3B8),
+                      style: TextStyle(
+                        color: subtextColor,
                         fontSize: 12,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _formatMoney(txProvider.todayExpenseTotal),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: textColor,
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
                       ),
@@ -600,8 +610,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     const SizedBox(height: 2),
                     Text(
                       L10n.tr(context, 'spending_logged_today'),
-                      style: const TextStyle(
-                        color: Color(0xFF64748B),
+                      style: TextStyle(
+                        color: subtextColor,
                         fontSize: 12,
                       ),
                     ),
@@ -616,17 +626,17 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF111A2B),
+                color: cardColor,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF1E293B)),
+                border: Border.all(color: borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     L10n.tr(context, 'todays_purchases'),
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: textColor,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -638,8 +648,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       child: Center(
                         child: Text(
                           L10n.tr(context, 'no_purchases_today'),
-                          style: const TextStyle(
-                            color: Color(0xFF64748B),
+                          style: TextStyle(
+                            color: subtextColor,
                             fontSize: 14,
                           ),
                         ),
@@ -651,8 +661,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: todayExpenses.length,
                       separatorBuilder:
-                          (_, __) => const Divider(
-                            color: Color(0xFF1E293B),
+                          (_, __) => Divider(
+                            color: borderColor,
                             height: 16,
                           ),
                       itemBuilder: (context, index) {
@@ -670,8 +680,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                 children: [
                                   Text(
                                     exp['item_name'] as String,
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: textColor,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 15,
                                     ),
@@ -687,8 +697,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                         Expanded(
                                           child: Text(
                                             note,
-                                            style: const TextStyle(
-                                              color: Color(0xFF64748B),
+                                            style: TextStyle(
+                                              color: subtextColor,
                                               fontSize: 12,
                                             ),
                                             overflow: TextOverflow.ellipsis,
@@ -705,8 +715,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                               children: [
                                 Text(
                                   _formatMoney(amount),
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: textColor,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
                                   ),
@@ -714,10 +724,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                 Row(
                                   children: [
                                     IconButton(
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.edit,
                                         size: 16,
-                                        color: Color(0xFF94A3B8),
+                                        color: subtextColor,
                                       ),
                                       onPressed: () => _openEditModal(exp),
                                       constraints: const BoxConstraints(),
@@ -752,10 +762,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   Widget _buildLabel(String label) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Text(
       label,
-      style: const TextStyle(
-        color: Color(0xFFCBD5E1),
+      style: TextStyle(
+        color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
         fontSize: 13,
         fontWeight: FontWeight.w500,
       ),
@@ -763,19 +774,27 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   InputDecoration _buildInputDecoration(String hint) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 14),
+      hintStyle: TextStyle(
+        color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+        fontSize: 14,
+      ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF334155)),
+        borderSide: BorderSide(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFB8F4D2)),
+        borderSide: BorderSide(
+          color: isDark ? const Color(0xFFB8F4D2) : const Color(0xFF10B981),
+        ),
       ),
       filled: true,
-      fillColor: const Color(0xFF0F172A),
+      fillColor: isDark ? const Color(0xFF0D1321) : const Color(0xFFF8FAFC),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );
   }
@@ -785,6 +804,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     required List<Map<String, dynamic>> categories,
     required ValueChanged<String> onSelected,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = Theme.of(context).cardColor;
+    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final primaryColor = isDark ? const Color(0xFFB8F4D2) : const Color(0xFF10B981);
+    final inputBg = isDark ? const Color(0xFF0D1321) : const Color(0xFFF8FAFC);
+    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+
     String selectedName = L10n.tr(context, selectedKey);
     IconData selectedIcon = Icons.help;
 
@@ -803,7 +829,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       onTap: () {
         showModalBottomSheet(
           context: context,
-          backgroundColor: const Color(0xFF111A2B),
+          backgroundColor: cardColor,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
@@ -816,8 +842,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 children: [
                   Text(
                     L10n.tr(context, 'category'),
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: textColor,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
@@ -857,14 +883,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                             decoration: BoxDecoration(
                               color:
                                   isSelected
-                                      ? const Color(0xFF1E293B)
-                                      : const Color(0xFF0F172A),
+                                      ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))
+                                      : inputBg,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color:
                                     isSelected
-                                        ? const Color(0xFFB8F4D2)
-                                        : const Color(0xFF334155),
+                                        ? primaryColor
+                                        : borderColor,
                                 width: isSelected ? 1.5 : 1.0,
                               ),
                             ),
@@ -876,18 +902,15 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                   size: 14,
                                   color:
                                       isSelected
-                                          ? const Color(0xFFB8F4D2)
-                                          : const Color(0xFF94A3B8),
+                                          ? primaryColor
+                                          : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     name,
                                     style: TextStyle(
-                                      color:
-                                          isSelected
-                                              ? Colors.white
-                                              : const Color(0xFFCBD5E1),
+                                      color: textColor,
                                       fontSize: 11,
                                       fontWeight:
                                           isSelected
@@ -913,26 +936,26 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFF0F172A),
+          color: inputBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFF334155)),
+          border: Border.all(color: borderColor),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
               children: [
-                Icon(selectedIcon, color: const Color(0xFFB8F4D2), size: 18),
+                Icon(selectedIcon, color: primaryColor, size: 18),
                 const SizedBox(width: 10),
                 Text(
                   selectedName,
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                  style: TextStyle(color: textColor, fontSize: 14),
                 ),
               ],
             ),
-            const Icon(
+            Icon(
               Icons.arrow_drop_down,
-              color: Color(0xFF94A3B8),
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
               size: 20,
             ),
           ],

@@ -461,20 +461,28 @@ class _IncomeScreenState extends State<IncomeScreen> {
   Widget build(BuildContext context) {
     final lockProvider = Provider.of<LockProvider>(context);
     final txProvider = Provider.of<TransactionProvider>(context);
-    final user = Provider.of<AuthProvider>(context).currentUser;
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final cardColor = Theme.of(context).cardColor;
+    final borderColor = Theme.of(context).dividerColor;
+    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final subtextColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final primaryColor = isDark ? const Color(0xFFB8F4D2) : const Color(0xFF10B981);
+    final inputBgColor = isDark ? const Color(0xFF0D1321) : const Color(0xFFF8FAFC);
 
     if (lockProvider.lockEnabled && lockProvider.locked) {
       return Scaffold(
-        backgroundColor: const Color(0xFF0D1321),
+        backgroundColor: bgColor,
         appBar: AppBar(
           title: Text(
             L10n.tr(context, 'income'),
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: textColor,
               fontWeight: FontWeight.bold,
             ),
           ),
-          backgroundColor: const Color(0xFF111A2B),
+          backgroundColor: cardColor,
           elevation: 0,
         ),
         body: _buildPasscodeUnlockOverlay(lockProvider),
@@ -482,15 +490,15 @@ class _IncomeScreenState extends State<IncomeScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1321),
+      backgroundColor: bgColor,
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               L10n.tr(context, 'personal_spending'),
-              style: const TextStyle(
-                color: Color(0xFF64748B),
+              style: TextStyle(
+                color: subtextColor,
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.5,
@@ -499,15 +507,15 @@ class _IncomeScreenState extends State<IncomeScreen> {
             const SizedBox(height: 2),
             Text(
               L10n.tr(context, 'income'),
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: textColor,
                 fontWeight: FontWeight.bold,
                 fontSize: 20,
               ),
             ),
           ],
         ),
-        backgroundColor: const Color(0xFF111A2B),
+        backgroundColor: cardColor,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -519,9 +527,9 @@ class _IncomeScreenState extends State<IncomeScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF162033),
+                color: cardColor,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF1E293B)),
+                border: Border.all(color: borderColor),
               ),
               child: Form(
                 key: _formKey,
@@ -530,8 +538,8 @@ class _IncomeScreenState extends State<IncomeScreen> {
                   children: [
                     Text(
                       L10n.tr(context, 'add_income'),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: textColor,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -541,7 +549,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _sourceController,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: textColor, fontSize: 14),
                       decoration: _buildInputDecoration(""),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
@@ -558,7 +566,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: textColor, fontSize: 14),
                       decoration: _buildInputDecoration(""),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
@@ -576,7 +584,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _noteController,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: textColor, fontSize: 14),
                       decoration: _buildInputDecoration(""),
                     ),
                     const SizedBox(height: 16),
@@ -590,23 +598,23 @@ class _IncomeScreenState extends State<IncomeScreen> {
                           vertical: 14,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A),
+                          color: inputBgColor,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFF334155)),
+                          border: Border.all(color: borderColor),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               DateFormat('yyyy-MM-dd').format(_selectedDate),
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: textColor,
                                 fontSize: 14,
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.calendar_today,
-                              color: Color(0xFFB8F4D2),
+                              color: primaryColor,
                               size: 18,
                             ),
                           ],
@@ -620,8 +628,8 @@ class _IncomeScreenState extends State<IncomeScreen> {
                       child: ElevatedButton(
                         onPressed: _submitIncome,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFB8F4D2),
-                          foregroundColor: const Color(0xFF162033),
+                          backgroundColor: primaryColor,
+                          foregroundColor: isDark ? const Color(0xFF162033) : Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -647,17 +655,17 @@ class _IncomeScreenState extends State<IncomeScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF111A2B),
+                color: cardColor,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF1E293B)),
+                border: Border.all(color: borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     L10n.tr(context, 'recent_income_entries'),
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: textColor,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -669,8 +677,8 @@ class _IncomeScreenState extends State<IncomeScreen> {
                       child: Center(
                         child: Text(
                           L10n.tr(context, 'no_income_entries'),
-                          style: const TextStyle(
-                            color: Color(0xFF64748B),
+                          style: TextStyle(
+                            color: subtextColor,
                             fontSize: 14,
                           ),
                         ),
@@ -682,8 +690,8 @@ class _IncomeScreenState extends State<IncomeScreen> {
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: txProvider.income.length,
                       separatorBuilder:
-                          (_, __) => const Divider(
-                            color: Color(0xFF1E293B),
+                          (_, __) => Divider(
+                            color: borderColor,
                             height: 16,
                           ),
                       itemBuilder: (context, index) {
@@ -702,8 +710,8 @@ class _IncomeScreenState extends State<IncomeScreen> {
                                 children: [
                                   Text(
                                     inc['source'] as String,
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: textColor,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 15,
                                     ),
@@ -711,8 +719,8 @@ class _IncomeScreenState extends State<IncomeScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     note.isNotEmpty ? "$date · $note" : date,
-                                    style: const TextStyle(
-                                      color: Color(0xFF64748B),
+                                    style: TextStyle(
+                                      color: subtextColor,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -724,8 +732,8 @@ class _IncomeScreenState extends State<IncomeScreen> {
                               children: [
                                 Text(
                                   "+${_formatMoney(amount)}",
-                                  style: const TextStyle(
-                                    color: Color(0xFFB8F4D2),
+                                  style: TextStyle(
+                                    color: primaryColor,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
                                   ),
@@ -733,10 +741,10 @@ class _IncomeScreenState extends State<IncomeScreen> {
                                 Row(
                                   children: [
                                     IconButton(
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.edit,
                                         size: 16,
-                                        color: Color(0xFF94A3B8),
+                                        color: subtextColor,
                                       ),
                                       onPressed: () => _openEditModal(inc),
                                       constraints: const BoxConstraints(),
@@ -771,10 +779,11 @@ class _IncomeScreenState extends State<IncomeScreen> {
   }
 
   Widget _buildLabel(String label) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Text(
       label,
-      style: const TextStyle(
-        color: Color(0xFFCBD5E1),
+      style: TextStyle(
+        color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
         fontSize: 13,
         fontWeight: FontWeight.w500,
       ),
@@ -782,19 +791,27 @@ class _IncomeScreenState extends State<IncomeScreen> {
   }
 
   InputDecoration _buildInputDecoration(String hint) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 14),
+      hintStyle: TextStyle(
+        color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+        fontSize: 14,
+      ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF334155)),
+        borderSide: BorderSide(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFB8F4D2)),
+        borderSide: BorderSide(
+          color: isDark ? const Color(0xFFB8F4D2) : const Color(0xFF10B981),
+        ),
       ),
       filled: true,
-      fillColor: const Color(0xFF0F172A),
+      fillColor: isDark ? const Color(0xFF0D1321) : const Color(0xFFF8FAFC),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );
   }
