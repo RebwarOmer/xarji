@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { LogOut, User, X } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -20,7 +20,7 @@ export default function ProfileModal({ isOpen, onClose, user }) {
 
     const handleLogout = (e) => {
         e.preventDefault();
-        useForm().post('/logout');
+        router.post('/logout');
     };
 
     return (
@@ -71,7 +71,7 @@ export default function ProfileModal({ isOpen, onClose, user }) {
                         <button
                             type="button"
                             onClick={handleLogout}
-                            className="inline-flex items-center gap-2 rounded-xl border border-coral/30 bg-coral/10 px-4 py-2.5 text-xs font-bold text-coral hover:bg-coral hover:text-white transition-all"
+                            className="inline-flex items-center gap-2 rounded-xl border border-coral/30 bg-coral/10 px-4 py-2.5 text-xs font-bold text-coral hover:bg-coral hover:text-white transition-all cursor-pointer"
                         >
                             <LogOut className="h-3.5 w-3.5" /> {t('logout')}
                         </button>
