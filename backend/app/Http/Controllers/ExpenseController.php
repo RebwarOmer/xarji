@@ -101,6 +101,7 @@ class ExpenseController extends Controller
             'category' => $data['category'],
             'note' => $data['note'] ?? null,
             'spent_on' => $data['spent_on'] ?? today()->toDateString(),
+            'subtract_from_income' => (bool) ($data['subtract_from_income'] ?? true),
         ]);
 
         return to_route('expenses.index')->with('success', 'Expense added.');
@@ -118,6 +119,9 @@ class ExpenseController extends Controller
             'amount' => $amount,
             'category' => $data['category'],
             'note' => $data['note'] ?? null,
+            'subtract_from_income' => array_key_exists('subtract_from_income', $data)
+                ? (bool) $data['subtract_from_income']
+                : (bool) $expense->subtract_from_income,
         ]);
 
         return to_route('expenses.index')->with('success', 'Expense updated.');
@@ -141,6 +145,7 @@ class ExpenseController extends Controller
             'amount' => (float) $expense->amount,
             'category' => $expense->category,
             'note' => $expense->note,
+            'subtract_from_income' => (bool) $expense->subtract_from_income,
             'spent_on' => $expense->spent_on->toDateString(),
             'date' => $expense->spent_on->toDateString(),
         ];
@@ -165,7 +170,7 @@ class ExpenseController extends Controller
     {
         try {
             $incomeTotal = Income::query()->get()->sum(fn (Income $income) => (float) $income->amount);
-            $expenseTotal = Expense::query()->get()->sum(fn (Expense $expense) => (float) $expense->amount);
+            $expenseTotal = Expense::query()->where('subtract_from_income', true)->get()->sum(fn (Expense $expense) => (float) $expense->amount);
 
             return round($incomeTotal - $expenseTotal, 2);
         } catch (\Throwable $exception) {

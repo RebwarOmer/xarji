@@ -44,7 +44,7 @@ class IncomeLockTest extends TestCase
             'passcode' => '123456',
         ]);
 
-        $unlockResponse->assertRedirect('/income');
+        $unlockResponse->assertRedirect('/income?unlocked=1');
 
         $response = $this->actingAs($user)->post('/income', [
             'source' => 'Unlocked income',
@@ -53,7 +53,8 @@ class IncomeLockTest extends TestCase
         ]);
 
         $response->assertRedirect('/income');
-        $this->assertDatabaseHas('incomes', ['user_id' => $user->id, 'source' => 'Unlocked income']);
+        $income = Income::withoutGlobalScope('owner')->where('user_id', $user->id)->firstOrFail();
+        $this->assertSame('Unlocked income', $income->source);
     }
 
     public function test_income_lock_state_is_user_scoped(): void
@@ -74,6 +75,7 @@ class IncomeLockTest extends TestCase
         ]);
 
         $response->assertRedirect('/income');
-        $this->assertDatabaseHas('incomes', ['user_id' => $otherUser->id, 'source' => 'Other user income']);
+        $income = Income::withoutGlobalScope('owner')->where('user_id', $otherUser->id)->firstOrFail();
+        $this->assertSame('Other user income', $income->source);
     }
 }

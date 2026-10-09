@@ -19,6 +19,7 @@ class StoreExpenseRequest extends FormRequest
             'category' => ['required', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:500'],
             'spent_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'subtract_from_income' => ['nullable', 'boolean'],
         ];
     }
 }

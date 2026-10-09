@@ -25,7 +25,7 @@ class Expense extends Model
         'other',
     ];
 
-    protected $fillable = ['item_name', 'amount', 'category', 'note', 'spent_on'];
+    protected $fillable = ['item_name', 'amount', 'category', 'note', 'spent_on', 'subtract_from_income'];
 
     protected function casts(): array
     {
@@ -34,6 +34,7 @@ class Expense extends Model
             'amount' => SafeEncrypted::class,
             'note' => SafeEncrypted::class,
             'spent_on' => 'date',
+            'subtract_from_income' => 'boolean',
         ];
     }
 

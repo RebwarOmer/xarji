@@ -171,8 +171,8 @@ export default function IncomeIndex({ incomes, totalIncome, todayTotal, today, l
                     <div className="grid gap-4 md:grid-cols-2">
                         <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-5">
                             <p className="text-sm text-slate-400">Total income</p>
-                            <p className="mt-2 text-3xl font-semibold text-mint">{money(totalIncome)}</p>
-                            <p className="mt-2 text-sm text-slate-400">All recorded income entries.</p>
+                            <p className={`mt-2 text-3xl font-semibold ${totalIncome < 0 ? 'text-red-500' : 'text-mint'}`}>{money(totalIncome)}</p>
+                            <p className="mt-2 text-sm text-slate-400">{totalIncome < 0 ? 'Negative balance (expenses exceed income).' : 'All recorded income minus expenses.'}</p>
                         </div>
                         <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-5">
                             <p className="text-sm text-slate-400">Today</p>

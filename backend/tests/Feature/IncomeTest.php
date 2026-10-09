@@ -22,7 +22,7 @@ class IncomeTest extends TestCase
             'received_on' => now()->toDateString(),
         ]);
 
-        $response->assertRedirect('/expenses');
+        $response->assertRedirect('/income');
 
         $income = Income::query()->where('user_id', $user->id)->firstOrFail();
         $this->assertSame('Salary', $income->source);
@@ -48,6 +48,6 @@ class IncomeTest extends TestCase
             'amount' => '1.00',
         ]);
 
-        $response->assertForbidden();
+        $response->assertNotFound();
     }
 }

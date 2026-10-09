@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { HandCoins, Plus, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -15,6 +15,7 @@ export default function QarzIndex({ qarzs = [], lockEnabled = false, locked = fa
     const [editingItem, setEditingItem] = useState(null);
     const [payingItem, setPayingItem] = useState(null);
     const [deletingItem, setDeletingItem] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [modalMode, setModalMode] = useState(locked ? 'unlock' : null);
 
     const lockForm = useForm({ action: lockEnabled ? 'change' : 'set', passcode: '', passcode_confirmation: '', current_passcode: '', redirect_route: 'qarz.index' });
@@ -38,6 +39,46 @@ export default function QarzIndex({ qarzs = [], lockEnabled = false, locked = fa
         setModalMode('disable');
     };
 
+    const handleUnlockSubmit = (event) => {
+        event.preventDefault();
+        unlockForm.post('/income/unlock', {
+            onSuccess: () => setModalMode(null),
+        });
+    };
+
+    const handleLockSubmit = (event) => {
+        event.preventDefault();
+        lockForm.post('/income/lock', {
+            onSuccess: () => setModalMode(null),
+        });
+    };
+
+    useEffect(() => {
+        const clearUnlock = () => {
+            try {
+                const url = '/income/lock/clear';
+                const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                if (navigator.sendBeacon) {
+                    const params = new URLSearchParams();
+                    if (token) params.append('_token', token);
+                    navigator.sendBeacon(url, params.toString());
+                } else {
+                    fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `_token=${encodeURIComponent(token || '')}` });
+                }
+            } catch (e) {
+                // ignore
+            }
+        };
+
+        const onBeforeUnload = () => clearUnlock();
+        window.addEventListener('beforeunload', onBeforeUnload);
+
+        return () => {
+            clearUnlock();
+            window.removeEventListener('beforeunload', onBeforeUnload);
+        };
+    }, []);
+
     // Summary Metrics
     const totalRemaining = qarzs.reduce((sum, item) => sum + Number(item.remaining_balance || 0), 0);
     const totalOriginal = qarzs.reduce((sum, item) => sum + Number(item.total_amount || 0), 0);
@@ -60,6 +101,10 @@ export default function QarzIndex({ qarzs = [], lockEnabled = false, locked = fa
     });
 
     const openAddModal = () => {
+        if (lockEnabled && locked) {
+            setModalMode('unlock');
+            return;
+        }
         setEditingItem(null);
         setIsAddModalOpen(true);
     };
@@ -70,9 +115,15 @@ export default function QarzIndex({ qarzs = [], lockEnabled = false, locked = fa
     };
 
     const handleDeleteConfirm = () => {
-        if (!deletingItem) return;
-        useForm().delete(`/qarz/${deletingItem.id}`, {
-            onSuccess: () => setDeletingItem(null),
+        if (!deletingItem || isDeleting) return;
+        setIsDeleting(true);
+        router.delete(`/qarz/${deletingItem.id}`, {
+            onSuccess: () => {
+                setDeletingItem(null);
+                setIsDeleting(false);
+            },
+            onError: () => setIsDeleting(false),
+            onFinish: () => setIsDeleting(false),
         });
     };
 
@@ -199,13 +250,145 @@ export default function QarzIndex({ qarzs = [], lockEnabled = false, locked = fa
                             </button>
                             <button
                                 type="button"
+                                disabled={isDeleting}
                                 onClick={handleDeleteConfirm}
-                                className="rounded-lg bg-coral px-4 py-2.5 font-semibold text-white hover:opacity-90"
+                                className="rounded-lg bg-coral px-4 py-2.5 font-semibold text-white hover:opacity-90 disabled:opacity-50"
                             >
-                                Delete
+                                {isDeleting ? 'Deleting...' : 'Delete'}
                             </button>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {/* Lock / Unlock Modals */}
+            {modalMode === 'unlock' && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
+                    <form onSubmit={handleUnlockSubmit} className="w-full max-w-md rounded-3xl bg-[#0f172a] p-6 shadow-2xl">
+                        <h2 className="text-xl font-semibold text-white">{t('unlockQarz') || 'Unlock Debt & Installments'}</h2>
+                        <p className="mt-2 text-sm text-slate-400">{t('enterPasscodeToView') || 'Enter your 6-digit passcode to unlock.'}</p>
+                        <label className="mt-6 block text-sm font-medium text-slate-200">
+                            Passcode
+                            <input
+                                name="passcode"
+                                type="password"
+                                inputMode="numeric"
+                                pattern="\d{6}"
+                                required
+                                value={unlockForm.data.passcode}
+                                onChange={(e) => unlockForm.setData('passcode', e.target.value)}
+                                className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white outline-none focus:border-mint"
+                            />
+                        </label>
+                        {unlockForm.errors.passcode && (
+                            <span className="mt-2 block text-sm text-coral">{unlockForm.errors.passcode}</span>
+                        )}
+                        <div className="mt-6 flex justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setModalMode(null)}
+                                className="rounded-lg border border-slate-700 px-4 py-2 text-slate-300 hover:bg-slate-800"
+                            >
+                                {t('cancel')}
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={unlockForm.processing}
+                                className="rounded-lg bg-mint px-4 py-2 font-semibold text-ink hover:opacity-90 disabled:opacity-60"
+                            >
+                                {t('unlock') || 'Unlock'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {modalMode === 'set' && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
+                    <form onSubmit={handleLockSubmit} className="w-full max-w-md rounded-3xl bg-[#0f172a] p-6 shadow-2xl">
+                        <h2 className="text-xl font-semibold text-white">Set Passcode Lock</h2>
+                        <p className="mt-2 text-sm text-slate-400">Protect your records with a 6-digit passcode.</p>
+                        <label className="mt-6 block text-sm font-medium text-slate-200">
+                            Passcode
+                            <input
+                                name="passcode"
+                                type="password"
+                                inputMode="numeric"
+                                pattern="\d{6}"
+                                required
+                                value={lockForm.data.passcode}
+                                onChange={(e) => lockForm.setData('passcode', e.target.value)}
+                                className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white outline-none focus:border-mint"
+                            />
+                        </label>
+                        <label className="mt-4 block text-sm font-medium text-slate-200">
+                            Confirm Passcode
+                            <input
+                                name="passcode_confirmation"
+                                type="password"
+                                inputMode="numeric"
+                                pattern="\d{6}"
+                                required
+                                value={lockForm.data.passcode_confirmation}
+                                onChange={(e) => lockForm.setData('passcode_confirmation', e.target.value)}
+                                className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white outline-none focus:border-mint"
+                            />
+                        </label>
+                        <div className="mt-6 flex justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setModalMode(null)}
+                                className="rounded-lg border border-slate-700 px-4 py-2 text-slate-300 hover:bg-slate-800"
+                            >
+                                {t('cancel')}
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={lockForm.processing}
+                                className="rounded-lg bg-mint px-4 py-2 font-semibold text-ink hover:opacity-90 disabled:opacity-60"
+                            >
+                                Lock
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {modalMode === 'disable' && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
+                    <form onSubmit={handleLockSubmit} className="w-full max-w-md rounded-3xl bg-[#0f172a] p-6 shadow-2xl">
+                        <h2 className="text-xl font-semibold text-white">Disable Lock</h2>
+                        <p className="mt-2 text-sm text-slate-400">Enter your current passcode to disable the lock.</p>
+                        <label className="mt-6 block text-sm font-medium text-slate-200">
+                            Current Passcode
+                            <input
+                                name="current_passcode"
+                                type="password"
+                                inputMode="numeric"
+                                pattern="\d{6}"
+                                required
+                                value={lockForm.data.current_passcode}
+                                onChange={(e) => lockForm.setData('current_passcode', e.target.value)}
+                                className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white outline-none focus:border-mint"
+                            />
+                        </label>
+                        <div className="mt-6 flex justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setModalMode(null)}
+                                className="rounded-lg border border-slate-700 px-4 py-2 text-slate-300 hover:bg-slate-800"
+                            >
+                                {t('cancel')}
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={lockForm.processing}
+                                className="rounded-lg bg-coral px-4 py-2 font-semibold text-ink hover:opacity-90 disabled:opacity-60"
+                            >
+                                Disable Lock
+                            </button>
+                        </div>
+                    </form>
                 </div>
             )}
         </AppLayout>

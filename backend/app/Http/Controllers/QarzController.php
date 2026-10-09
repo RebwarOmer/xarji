@@ -17,21 +17,7 @@ class QarzController extends Controller
     public function index(Request $request): Response
     {
         $lockEnabled = IncomeLock::where('user_id', auth()->id())->exists();
-        $locked = false;
-
-        if ($lockEnabled) {
-            $sessionVal = $request->session()->get("income_unlocked_for_user_" . auth()->id(), false);
-            $sessionUnlocked = false;
-            if ($sessionVal === true) {
-                $sessionUnlocked = true;
-            } elseif (is_numeric($sessionVal)) {
-                $sessionUnlocked = ((int) $sessionVal) > time();
-            }
-
-            $oneTimeUnlocked = $request->query('unlocked') === '1' || $request->query('unlocked') === 'true';
-
-            $locked = ! ($sessionUnlocked || $oneTimeUnlocked);
-        }
+        $locked = $this->isLocked($request);
 
         $qarzs = $locked ? collect([]) : Qarz::query()
             ->orderBy('due_date', 'asc')
@@ -56,6 +42,10 @@ class QarzController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if ($this->isLocked($request)) {
+            return redirect()->route('qarz.index')->with('error', 'Debt records are locked. Please unlock first.');
+        }
+
         $validated = $request->validate([
             'type' => ['required', 'in:qarz,qist'],
             'title' => ['required', 'string', 'max:255'],
@@ -78,6 +68,10 @@ class QarzController extends Controller
 
     public function update(Request $request, Qarz $qarz): RedirectResponse
     {
+        if ($this->isLocked($request)) {
+            return redirect()->route('qarz.index')->with('error', 'Debt records are locked. Please unlock first.');
+        }
+
         $validated = $request->validate([
             'type' => ['required', 'in:qarz,qist'],
             'title' => ['required', 'string', 'max:255'],
@@ -105,6 +99,10 @@ class QarzController extends Controller
 
     public function destroy(Qarz $qarz): RedirectResponse
     {
+        if ($this->isLocked(request())) {
+            return redirect()->route('qarz.index')->with('error', 'Debt records are locked. Please unlock first.');
+        }
+
         $qarz->delete();
 
         return redirect()->back()->with('success', 'Debt item deleted successfully.');
@@ -112,6 +110,10 @@ class QarzController extends Controller
 
     public function pay(Request $request, Qarz $qarz): RedirectResponse
     {
+        if ($this->isLocked($request)) {
+            return redirect()->route('qarz.index')->with('error', 'Debt records are locked. Please unlock first.');
+        }
+
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],
             'next_due_date' => ['required', 'date'],
@@ -137,5 +139,25 @@ class QarzController extends Controller
         });
 
         return redirect()->back()->with('success', 'Payment recorded successfully.');
+    }
+
+    private function isLocked(Request $request): bool
+    {
+        $lockEnabled = IncomeLock::where('user_id', auth()->id())->exists();
+        if (! $lockEnabled) {
+            return false;
+        }
+
+        $sessionVal = $request->session()->get("income_unlocked_for_user_" . auth()->id(), false);
+        $sessionUnlocked = false;
+        if ($sessionVal === true) {
+            $sessionUnlocked = true;
+        } elseif (is_numeric($sessionVal)) {
+            $sessionUnlocked = ((int) $sessionVal) > time();
+        }
+
+        $oneTimeUnlocked = $request->query('unlocked') === '1' || $request->query('unlocked') === 'true';
+
+        return ! ($sessionUnlocked || $oneTimeUnlocked);
     }
 }

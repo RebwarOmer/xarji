@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreIncomeRequest;
 use App\Http\Requests\UpdateIncomeRequest;
+use App\Models\Expense;
 use App\Models\Income;
 use App\Models\IncomeLock;
 use Illuminate\Http\RedirectResponse;
@@ -33,9 +34,19 @@ class IncomeController extends Controller
             $locked = ! ($sessionUnlocked || $oneTimeUnlocked);
         }
 
+        $grossIncome = (float) $incomes->sum(fn (Income $income) => (float) $income->amount);
+        $deductedExpenses = (float) Expense::query()
+            ->where('user_id', $request->user()->id)
+            ->where('subtract_from_income', true)
+            ->get()
+            ->sum(fn (Expense $expense) => (float) $expense->amount);
+        $netIncome = round($grossIncome - $deductedExpenses, 2);
+
         return Inertia::render('Income/Index', [
             'incomes' => $incomes,
-            'totalIncome' => round($incomes->sum(fn (Income $income) => (float) $income->amount), 2),
+            'totalIncome' => $netIncome,
+            'grossIncome' => round($grossIncome, 2),
+            'deductedExpenses' => round($deductedExpenses, 2),
             'todayTotal' => round($incomes->filter(fn (Income $income) => $income->received_on?->toDateString() === today()->toDateString())->sum(fn (Income $income) => (float) $income->amount), 2),
             'today' => today()->toDateString(),
             'lockEnabled' => $lockEnabled,

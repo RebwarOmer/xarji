@@ -18,6 +18,7 @@ class UpdateExpenseRequest extends FormRequest
             'amount' => ['required', 'numeric', 'min:0.01', 'max:100000000'],
             'category' => ['required', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:500'],
+            'subtract_from_income' => ['nullable', 'boolean'],
         ];
     }
 }

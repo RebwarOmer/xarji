@@ -12,12 +12,13 @@ export default function ExpenseForm({ categories = [], today, onAddNewCategory }
         category: defaultCat,
         note: '',
         spent_on: today,
+        subtract_from_income: true,
     });
 
     const submit = (event) => {
         event.preventDefault();
         form.post('/expenses', {
-            onSuccess: () => form.reset('item_name', 'amount', 'category', 'note', 'spent_on'),
+            onSuccess: () => form.reset('item_name', 'amount', 'category', 'note', 'spent_on', 'subtract_from_income'),
         });
     };
 
@@ -78,6 +79,19 @@ export default function ExpenseForm({ categories = [], today, onAddNewCategory }
                 />
                 {form.errors.note && <span className="mt-1 block text-sm text-coral">{form.errors.note}</span>}
             </div>
+
+            {/* Subtract from Income Option */}
+            <label className="mt-5 flex items-center gap-3 cursor-pointer select-none">
+                <input
+                    type="checkbox"
+                    checked={form.data.subtract_from_income}
+                    onChange={e => form.setData('subtract_from_income', e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-700 bg-slate-900 text-mint accent-mint focus:ring-mint"
+                />
+                <span className="text-sm font-semibold text-slate-300">
+                    {t('subtractFromIncome')}
+                </span>
+            </label>
 
             <input type="hidden" value={form.data.spent_on} />
             <button disabled={form.processing} className="mt-6 w-full rounded-xl bg-mint px-4 py-3 font-semibold text-ink hover:opacity-90 disabled:opacity-60 transition-all shadow-md">

@@ -49,7 +49,7 @@ class EnsureIncomeUnlocked
             return $next($request);
         }
 
-        if ($request->wantsJson() || $request->expectsJson()) {
+        if (! $request->isMethod('GET') || $request->wantsJson() || $request->expectsJson()) {
             abort(403, 'Access is locked.');
         }
 
