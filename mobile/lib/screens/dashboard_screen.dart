@@ -37,6 +37,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic> _insights = {};
   List<Map<String, dynamic>> _breakdown = [];
   bool _isDashboardLoading = false;
+  int _lastDataVersion = -1;
 
   @override
   void initState() {
@@ -163,6 +164,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final userId = auth != null ? auth['id'] as int : 0;
     final isIncomeLocked = lockProvider.lockEnabled && lockProvider.locked;
 
+    // Reactively refresh dashboard data whenever transactions change
+    if (_lastDataVersion != txProvider.dataVersion) {
+      _lastDataVersion = txProvider.dataVersion;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadDashboardData();
+      });
+    }
+
     // Sync lock status with TransactionProvider quietly without showing banner
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (txProvider.incomeLocked != isIncomeLocked) {
@@ -171,7 +180,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     });
 
-    if (txProvider.isLoading || _isDashboardLoading) {
+    if ((txProvider.isLoading || _isDashboardLoading) &&
+        _summary['count'] == 0 &&
+        _summary['total'] == 0.0) {
       return Scaffold(
         backgroundColor: bgColor,
         body: Center(
@@ -188,19 +199,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              L10n.tr(context, 'personal_spending'),
-              style: TextStyle(
-                color: subtextColor,
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.5,
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Image.asset(
+                'assets/logo.png',
+                width: 30,
+                height: 30,
+                fit: BoxFit.contain,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(width: 10),
             Text(
               L10n.tr(context, 'dashboard'),
               style: TextStyle(

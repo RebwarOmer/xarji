@@ -18,6 +18,13 @@ class TransactionProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _logEntries = [];
   bool _hasMoreLogEntries = true;
   bool _isLogLoading = false;
+  int _dataVersion = 0;
+
+  int get dataVersion => _dataVersion;
+  void notifyDataChanged() {
+    _dataVersion++;
+    notifyListeners();
+  }
 
   List<Map<String, dynamic>> get expenses => _expenses;
   List<Map<String, dynamic>> get income {
@@ -77,13 +84,17 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
-  // Boot fetch: ONLY load categories & totals, NO full history unbounded load!
+  // Boot fetch: load categories, expenses, & totals
   Future<void> fetchAll(int userId) async {
     _isLoading = true;
     notifyListeners();
 
     try {
       _categories = await _dbHelper.getCategories(userId);
+      await fetchExpenses(userId);
+      if (!_incomeLocked) {
+        await fetchIncome(userId);
+      }
       await fetchTotals(userId);
     } catch (e) {
       if (kDebugMode) print("Error fetching boot data: $e");
@@ -153,7 +164,7 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
-  // --- EXPENSE ACTIONS (Scoped Refetch) ---
+  // --- EXPENSE ACTIONS (Instant UI Update + Background Re-sync) ---
   Future<bool> addExpense({
     required int userId,
     required String itemName,
@@ -172,12 +183,17 @@ class TransactionProvider extends ChangeNotifier {
     };
     final id = await _dbHelper.insertExpense(row);
     if (id > 0) {
-      await fetchTotals(userId);
-      await fetchExpenses(userId);
-      if (_logEntries.isNotEmpty) {
-        await fetchLogPage(userId, offset: 0);
-      }
+      final newEntry = {'id': id, ...row};
+      _expenses = [newEntry, ..._expenses];
+      _cachedTotalExpenses += amount;
+      _dataVersion++;
       notifyListeners();
+
+      fetchTotals(userId);
+      fetchExpenses(userId);
+      if (_logEntries.isNotEmpty) {
+        fetchLogPage(userId, offset: 0);
+      }
       return true;
     }
     return false;
@@ -203,12 +219,17 @@ class TransactionProvider extends ChangeNotifier {
     };
     final count = await _dbHelper.updateExpense(row);
     if (count > 0) {
-      await fetchTotals(userId);
-      await fetchExpenses(userId);
-      if (_logEntries.isNotEmpty) {
-        await fetchLogPage(userId, offset: 0);
+      final index = _expenses.indexWhere((e) => e['id'] == id);
+      if (index != -1) {
+        _expenses = List.from(_expenses)..[index] = row;
+        _dataVersion++;
+        notifyListeners();
       }
-      notifyListeners();
+      fetchTotals(userId);
+      fetchExpenses(userId);
+      if (_logEntries.isNotEmpty) {
+        fetchLogPage(userId, offset: 0);
+      }
       return true;
     }
     return false;
@@ -217,18 +238,21 @@ class TransactionProvider extends ChangeNotifier {
   Future<bool> deleteExpense(int id, int userId) async {
     final count = await _dbHelper.deleteExpense(id);
     if (count > 0) {
-      await fetchTotals(userId);
-      await fetchExpenses(userId);
-      if (_logEntries.isNotEmpty) {
-        await fetchLogPage(userId, offset: 0);
-      }
+      _expenses = _expenses.where((e) => e['id'] != id).toList();
+      _dataVersion++;
       notifyListeners();
+
+      fetchTotals(userId);
+      fetchExpenses(userId);
+      if (_logEntries.isNotEmpty) {
+        fetchLogPage(userId, offset: 0);
+      }
       return true;
     }
     return false;
   }
 
-  // --- INCOME ACTIONS (Scoped Refetch) ---
+  // --- INCOME ACTIONS (Instant UI Update + Background Re-sync) ---
   Future<bool> addIncome({
     required int userId,
     required String source,
@@ -245,12 +269,17 @@ class TransactionProvider extends ChangeNotifier {
     };
     final id = await _dbHelper.insertIncome(row);
     if (id > 0) {
-      await fetchTotals(userId);
-      await fetchIncome(userId);
-      if (_logEntries.isNotEmpty) {
-        await fetchLogPage(userId, offset: 0);
-      }
+      final newEntry = {'id': id, ...row};
+      _income = [newEntry, ..._income];
+      _cachedTotalIncome += amount;
+      _dataVersion++;
       notifyListeners();
+
+      fetchTotals(userId);
+      fetchIncome(userId);
+      if (_logEntries.isNotEmpty) {
+        fetchLogPage(userId, offset: 0);
+      }
       return true;
     }
     return false;
@@ -274,12 +303,17 @@ class TransactionProvider extends ChangeNotifier {
     };
     final count = await _dbHelper.updateIncome(row);
     if (count > 0) {
-      await fetchTotals(userId);
-      await fetchIncome(userId);
-      if (_logEntries.isNotEmpty) {
-        await fetchLogPage(userId, offset: 0);
+      final index = _income.indexWhere((i) => i['id'] == id);
+      if (index != -1) {
+        _income = List.from(_income)..[index] = row;
+        _dataVersion++;
+        notifyListeners();
       }
-      notifyListeners();
+      fetchTotals(userId);
+      fetchIncome(userId);
+      if (_logEntries.isNotEmpty) {
+        fetchLogPage(userId, offset: 0);
+      }
       return true;
     }
     return false;
@@ -288,12 +322,15 @@ class TransactionProvider extends ChangeNotifier {
   Future<bool> deleteIncome(int id, int userId) async {
     final count = await _dbHelper.deleteIncome(id);
     if (count > 0) {
-      await fetchTotals(userId);
-      await fetchIncome(userId);
-      if (_logEntries.isNotEmpty) {
-        await fetchLogPage(userId, offset: 0);
-      }
+      _income = _income.where((i) => i['id'] != id).toList();
+      _dataVersion++;
       notifyListeners();
+
+      fetchTotals(userId);
+      fetchIncome(userId);
+      if (_logEntries.isNotEmpty) {
+        fetchLogPage(userId, offset: 0);
+      }
       return true;
     }
     return false;

@@ -413,6 +413,82 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _showLanguageModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Consumer<SettingsProvider>(
+          builder: (context, settings, _) {
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            final primaryColor =
+                isDark ? const Color(0xFFB8F4D2) : const Color(0xFF10B981);
+
+            return Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildModalHeader(
+                    L10n.tr(context, 'select_language'),
+                    context,
+                  ),
+                  const SizedBox(height: 16),
+                  ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    tileColor: settings.language == 'ku'
+                        ? primaryColor.withOpacity(0.12)
+                        : Colors.transparent,
+                    leading: const Text("🇮🇶", style: TextStyle(fontSize: 24)),
+                    title: const Text(
+                      "کوردی (سۆرانی)",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    trailing: settings.language == 'ku'
+                        ? Icon(Icons.check_circle, color: primaryColor)
+                        : null,
+                    onTap: () {
+                      settings.setLanguage('ku');
+                      Navigator.pop(context);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    tileColor: settings.language == 'en'
+                        ? primaryColor.withOpacity(0.12)
+                        : Colors.transparent,
+                    leading: const Text("🇬🇧", style: TextStyle(fontSize: 24)),
+                    title: const Text(
+                      "English",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    trailing: settings.language == 'en'
+                        ? Icon(Icons.check_circle, color: primaryColor)
+                        : null,
+                    onTap: () {
+                      settings.setLanguage('en');
+                      Navigator.pop(context);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _showCategoryManagerModal(BuildContext context) {
     IconData selectedIcon = Icons.stars;
     final List<IconData> selectableIcons = [
@@ -1376,6 +1452,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _buildSettingsCard(
               children: [
                 _buildSettingsTile(
+                  icon: Icons.language_outlined,
+                  title: L10n.tr(context, 'language'),
+                  subtitle: settingsProvider.language == 'ku'
+                      ? 'کوردی (سۆرانی)'
+                      : 'English',
+                  onTap: () => _showLanguageModal(context),
+                  context: context,
+                ),
+                const Divider(color: Color(0xFF1E293B), height: 1, indent: 48),
+                _buildSettingsTile(
                   icon: Icons.tune_outlined,
                   title: L10n.tr(context, 'preferences'),
                   subtitle: L10n.tr(context, 'preferences_sub'),
@@ -1432,29 +1518,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               context: context,
             ),
 
-            const SizedBox(height: 32),
-
-            // Logout Button
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: OutlinedButton.icon(
-                onPressed: () => authProvider.logout(),
-                icon: const Icon(Icons.logout, size: 18),
-                label: Text(
-                  L10n.tr(context, 'logout'),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFFF947A),
-                  side: const BorderSide(color: Color(0x66FF947A)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
 
             // App Version & Developer Footer (English)
             Center(

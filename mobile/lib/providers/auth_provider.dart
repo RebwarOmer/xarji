@@ -11,6 +11,15 @@ class AuthProvider extends ChangeNotifier {
 
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
 
+  Future<void> init() async {
+    _isLoading = true;
+    notifyListeners();
+
+    _currentUser = await _dbHelper.getOrCreateDefaultUser();
+    _isLoading = false;
+    notifyListeners();
+  }
+
   Future<bool> register(String name, String password) async {
     _isLoading = true;
     notifyListeners();

@@ -306,6 +306,24 @@ class DatabaseHelper {
     return null;
   }
 
+  Future<Map<String, dynamic>> getOrCreateDefaultUser() async {
+    if (kIsWeb) {
+      _initWebStorage();
+      if (_webDb['users']!.isNotEmpty) {
+        return _webDb['users']!.first;
+      }
+      final user = await createUser('User', '');
+      return user ?? {'id': 1, 'name': 'User', 'password': ''};
+    }
+
+    final db = await database;
+    final results = await db.query('users', limit: 1);
+    if (results.isNotEmpty) return results.first;
+
+    final user = await createUser('User', '');
+    return user ?? {'id': 1, 'name': 'User', 'password': ''};
+  }
+
   Future<int> updateUserProfile(int userId, String name) async {
     if (kIsWeb) {
       final index = _webDb['users']!.indexWhere((u) => u['id'] == userId);
@@ -922,6 +940,7 @@ class DatabaseHelper {
     return null;
   }
 
+  // --- LOCK OPERATIONS ---
   Future<int> setIncomeLock(int userId, String passcode, int isLocked) async {
     if (kIsWeb) {
       final index = _webDb['locks']!.indexWhere((l) => l['user_id'] == userId);

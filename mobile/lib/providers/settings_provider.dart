@@ -26,14 +26,18 @@ class SettingsProvider with ChangeNotifier {
 
   // Reactive formatting utility based on selected currency
   String formatMoney(double amount) {
+    final isNegative = amount < 0;
+    final absAmount = amount.abs();
+    final sign = isNegative ? '-' : '';
+
     switch (_currency) {
       case 'USD':
-        return '\$${amount.toStringAsFixed(2)}';
+        return '$sign\$${absAmount.toStringAsFixed(2)}';
       case 'EUR':
-        return '€${amount.toStringAsFixed(2)}';
+        return '$sign€${absAmount.toStringAsFixed(2)}';
       case 'IQD':
       default:
-        return '${_formatNumber(amount.round())} IQD';
+        return '$sign${_formatNumber(absAmount.round())} IQD';
     }
   }
 

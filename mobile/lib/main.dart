@@ -9,7 +9,6 @@ import 'providers/transaction_provider.dart';
 import 'providers/lock_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/debt_provider.dart';
-import 'screens/login_screen.dart';
 import 'screens/main_navigation.dart';
 
 void main() {
@@ -127,26 +126,10 @@ class MyApp extends StatelessWidget {
               ),
             ),
 
-            home: const AuthenticationWrapper(),
+            home: const MainNavigation(),
           );
         },
       ),
     );
-  }
-}
-
-class AuthenticationWrapper extends StatelessWidget {
-  const AuthenticationWrapper({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final authProvider = Provider.of<AuthProvider>(context);
-
-    // If authenticated, show the Main Tab Controller, otherwise show Login
-    if (authProvider.isAuthenticated) {
-      return const MainNavigation();
-    } else {
-      return const LoginScreen();
-    }
   }
 }

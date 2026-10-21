@@ -470,6 +470,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
     final subtextColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final primaryColor = isDark ? const Color(0xFFB8F4D2) : const Color(0xFF10B981);
     final inputBgColor = isDark ? const Color(0xFF0D1321) : const Color(0xFFF8FAFC);
+    final netBalance = txProvider.totalIncome - txProvider.totalExpenses;
 
     if (lockProvider.lockEnabled && lockProvider.locked) {
       return Scaffold(
@@ -523,6 +524,136 @@ class _IncomeScreenState extends State<IncomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Income & Net Balance Summary Card
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        L10n.tr(context, 'net_balance'),
+                        style: TextStyle(
+                          color: subtextColor,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: netBalance < 0
+                              ? const Color(0x22FF947A)
+                              : const Color(0x2210B981),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          netBalance < 0 ? '-' : '+',
+                          style: TextStyle(
+                            color: netBalance < 0
+                                ? const Color(0xFFFF947A)
+                                : const Color(0xFF10B981),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _formatMoney(netBalance),
+                    style: TextStyle(
+                      color: netBalance < 0
+                          ? const Color(0xFFFF947A)
+                          : (isDark
+                              ? const Color(0xFFB8F4D2)
+                              : const Color(0xFF10B981)),
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    netBalance < 0
+                        ? L10n.tr(context, 'expenses_exceed_income')
+                        : L10n.tr(context, 'income_minus_expenses'),
+                    style: TextStyle(
+                      color: netBalance < 0
+                          ? const Color(0xFFFF947A).withOpacity(0.85)
+                          : subtextColor,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Divider(color: borderColor, height: 1),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              L10n.tr(context, 'total_income'),
+                              style: TextStyle(
+                                color: subtextColor,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _formatMoney(txProvider.totalIncome),
+                              style: TextStyle(
+                                color: textColor,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              L10n.tr(context, 'total_expenses'),
+                              style: TextStyle(
+                                color: subtextColor,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _formatMoney(txProvider.totalExpenses),
+                              style: TextStyle(
+                                color: textColor,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
             // Log Income Form Card
             Container(
               padding: const EdgeInsets.all(20),

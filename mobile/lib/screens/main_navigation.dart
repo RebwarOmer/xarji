@@ -22,13 +22,13 @@ class MainNavigation extends StatefulWidget {
 }
 
 class _MainNavigationState extends State<MainNavigation> {
-  int _currentIndex = 0;
+  int _currentIndex = 1;
 
   final List<Widget> _screens = const [
     DashboardScreen(),
     ExpensesScreen(),
-    QerzScreen(),
     MoneyLogScreen(),
+    QerzScreen(),
     IncomeScreen(),
     SettingsScreen(),
   ];
@@ -41,9 +41,13 @@ class _MainNavigationState extends State<MainNavigation> {
     });
   }
 
-  void _initData() {
-    final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
-    if (user != null) {
+  Future<void> _initData() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    if (authProvider.currentUser == null) {
+      await authProvider.init();
+    }
+    final user = authProvider.currentUser;
+    if (user != null && mounted) {
       final userId = user['id'] as int;
       Provider.of<TransactionProvider>(context, listen: false).fetchAll(userId);
       Provider.of<LockProvider>(context, listen: false).init(userId);
@@ -70,10 +74,16 @@ class _MainNavigationState extends State<MainNavigation> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) {
-            // Lock qerz tab (index 2) or income tab (index 4) if leaving them
-            if ((_currentIndex == 2 && index != 2) ||
+            // Lock qerz tab (index 3) or income tab (index 4) if leaving them
+            if ((_currentIndex == 3 && index != 3) ||
                 (_currentIndex == 4 && index != 4)) {
               Provider.of<LockProvider>(context, listen: false).lock();
+            }
+            if (index == 0) {
+              Provider.of<TransactionProvider>(
+                context,
+                listen: false,
+              ).notifyDataChanged();
             }
             setState(() {
               _currentIndex = index;
@@ -96,12 +106,12 @@ class _MainNavigationState extends State<MainNavigation> {
               label: L10n.tr(context, 'expenses'),
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
-              label: L10n.tr(context, 'qerz'),
-            ),
-            BottomNavigationBarItem(
               icon: const Icon(Icons.menu_book, size: 20),
               label: L10n.tr(context, 'money_log'),
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
+              label: L10n.tr(context, 'qerz'),
             ),
             BottomNavigationBarItem(
               icon: const Icon(Icons.arrow_outward, size: 20),

@@ -68,6 +68,12 @@ class L10n {
       'unlock': 'بەکارهێنان / کردنەوە',
       'set_passcode_lock': 'قوفڵکردنی داهات',
       'disable_passcode_lock': 'لابردنی قوفڵی داهات',
+      'net_balance': 'باڵانسی گشتی (ماوە)',
+      'expenses_exceed_income': 'خەرجی لە داهات زیاترە (نەرێنی)',
+      'income_minus_expenses': 'سەرجەمی داهات دوای لێدەرکردنی خەرجی',
+      'total_income': 'سەرجەمی داهات',
+      'total_expenses': 'سەرجەمی خەرجی',
+      'select_language': 'زمان هەڵبژێرە',
 
       // Settings Screen Section Headers & Tiles
       'account_security': 'هەژمار و ئاسایش',
@@ -318,6 +324,12 @@ class L10n {
       'unlock': 'Unlock',
       'set_passcode_lock': 'Set Passcode Lock',
       'disable_passcode_lock': 'Disable Passcode Lock',
+      'net_balance': 'Net Balance',
+      'expenses_exceed_income': 'Expenses exceed income (Negative balance)',
+      'income_minus_expenses': 'Total income minus expenses',
+      'total_income': 'Total Income',
+      'total_expenses': 'Total Expenses',
+      'select_language': 'Select Language',
 
       // Settings Screen Section Headers & Tiles
       'account_security': 'Account & Security',
@@ -508,7 +520,7 @@ class L10n {
     },
   };
 
-  static String tr(BuildContext context, String key, {bool listen = false}) {
+  static String tr(BuildContext context, String key, {bool listen = true}) {
     final lang =
         Provider.of<SettingsProvider>(context, listen: listen).language;
     return _localizedValues[lang]?[key] ?? _localizedValues['en']?[key] ?? key;
