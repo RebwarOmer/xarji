@@ -445,7 +445,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     tileColor: settings.language == 'ku'
                         ? primaryColor.withOpacity(0.12)
                         : Colors.transparent,
-                    leading: const Text("🇮🇶", style: TextStyle(fontSize: 24)),
                     title: const Text(
                       "کوردی (سۆرانی)",
                       style: TextStyle(fontWeight: FontWeight.bold),
@@ -466,7 +465,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     tileColor: settings.language == 'en'
                         ? primaryColor.withOpacity(0.12)
                         : Colors.transparent,
-                    leading: const Text("🇬🇧", style: TextStyle(fontSize: 24)),
                     title: const Text(
                       "English",
                       style: TextStyle(fontWeight: FontWeight.bold),
