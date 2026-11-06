@@ -26,18 +26,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _nameController = TextEditingController();
   final _customCategoryController = TextEditingController();
   final _importJsonController = TextEditingController();
-  final _currentPasswordController = TextEditingController();
-  final _newPasswordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
 
   @override
   void dispose() {
     _nameController.dispose();
     _customCategoryController.dispose();
     _importJsonController.dispose();
-    _currentPasswordController.dispose();
-    _newPasswordController.dispose();
-    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -123,178 +117,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-        );
-      },
-    );
-  }
-
-  void _showChangePasswordModal(BuildContext context) {
-    _currentPasswordController.clear();
-    _newPasswordController.clear();
-    _confirmPasswordController.clear();
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        final formKey = GlobalKey<FormState>();
-        bool obscureText = true;
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            final suffixIcon = IconButton(
-              icon: Icon(
-                obscureText ? Icons.visibility_off : Icons.visibility,
-                color: const Color(0xFF94A3B8),
-                size: 20,
-              ),
-              onPressed: () {
-                setModalState(() {
-                  obscureText = !obscureText;
-                });
-              },
-            );
-
-            return Dialog(
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildModalHeader(
-                        L10n.tr(context, 'change_password'),
-                        context,
-                      ),
-                      const SizedBox(height: 20),
-                      _buildLabel(L10n.tr(context, 'current_password')),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _currentPasswordController,
-                        obscureText: obscureText,
-                        style: TextStyle(
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                          fontSize: 14,
-                        ),
-                        decoration: _buildInputDecoration(
-                          "",
-                          suffixIcon: suffixIcon,
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return L10n.tr(context, 'current_password_required');
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      _buildLabel(L10n.tr(context, 'new_password')),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _newPasswordController,
-                        obscureText: obscureText,
-                        style: TextStyle(
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                          fontSize: 14,
-                        ),
-                        decoration: _buildInputDecoration(
-                          "",
-                          suffixIcon: suffixIcon,
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return L10n.tr(context, 'new_password_required');
-                          }
-                          if (value.length < 6) {
-                            return L10n.tr(context, 'password_min_length');
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      _buildLabel(L10n.tr(context, 'confirm_password')),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _confirmPasswordController,
-                        obscureText: obscureText,
-                        style: TextStyle(
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                          fontSize: 14,
-                        ),
-                        decoration: _buildInputDecoration(
-                          "",
-                          suffixIcon: suffixIcon,
-                        ),
-                        validator: (value) {
-                          if (value != _newPasswordController.text) {
-                            return L10n.tr(context, 'passwords_do_not_match');
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            if (!formKey.currentState!.validate()) return;
-                            final authProvider = Provider.of<AuthProvider>(
-                              context,
-                              listen: false,
-                            );
-                            final success = await authProvider.updatePassword(
-                              _currentPasswordController.text,
-                              _newPasswordController.text,
-                            );
-                            if (mounted) Navigator.of(context).pop();
-                            if (success && mounted) {
-                              ScaffoldMessenger.of(this.context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    L10n.tr(
-                                      this.context,
-                                      'password_updated_success',
-                                    ),
-                                  ),
-                                ),
-                              );
-                            } else if (mounted) {
-                              ScaffoldMessenger.of(this.context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    L10n.tr(
-                                      this.context,
-                                      'password_update_failed',
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFB8F4D2),
-                            foregroundColor: const Color(0xFF162033),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(
-                            L10n.tr(context, 'update_password'),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
         );
       },
     );
@@ -1420,14 +1242,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: L10n.tr(context, 'account_profile'),
                   subtitle: L10n.tr(context, 'profile_settings_sub'),
                   onTap: () => _showProfileModal(context),
-                  context: context,
-                ),
-                const Divider(color: Color(0xFF1E293B), height: 1, indent: 48),
-                _buildSettingsTile(
-                  icon: Icons.key_outlined,
-                  title: L10n.tr(context, 'change_password'),
-                  subtitle: L10n.tr(context, 'change_password_sub'),
-                  onTap: () => _showChangePasswordModal(context),
                   context: context,
                 ),
                 const Divider(color: Color(0xFF1E293B), height: 1, indent: 48),
