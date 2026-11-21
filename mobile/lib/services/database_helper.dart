@@ -1369,8 +1369,127 @@ class DatabaseHelper {
     };
   }
 
+  double _toDouble(dynamic value, [double fallback = 0.0]) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? fallback;
+    return fallback;
+  }
+
+  String? _dateOnly(dynamic value) {
+    if (value == null) return null;
+    final s = value.toString().trim();
+    if (s.isEmpty) return null;
+    return s.length >= 10 ? s.substring(0, 10) : s;
+  }
+
+  String _normalizeDebtType(dynamic rawType) {
+    final t = rawType?.toString().trim().toLowerCase() ?? 'debt';
+    if (t == 'qist' || t == 'finance') return 'finance';
+    return 'debt';
+  }
+
   Future<void> importBackupData(int userId, Map<String, dynamic> backup) async {
+    const validKeys = {
+      'expenses',
+      'income',
+      'incomes',
+      'categories',
+      'debts',
+      'qarzs',
+      'debt_payments',
+    };
+    if (!backup.keys.any(validKeys.contains)) {
+      throw const FormatException('Unrecognized backup format');
+    }
+
+    final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final nowStr = DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now());
+
+    final rawExpenses = backup['expenses'] as List?;
+    final rawIncomes = (backup['income'] ?? backup['incomes']) as List?;
+    final rawCategories = backup['categories'] as List?;
+    final rawDebts = (backup['debts'] ?? backup['qarzs']) as List?;
+    final rawPayments = backup['debt_payments'] as List?;
+
+    Map<String, dynamic> normalizeExpense(Map exp) => {
+      'user_id': userId,
+      'item_name': (exp['item_name'] ?? '').toString(),
+      'amount': _toDouble(exp['amount']),
+      'category': (exp['category'] ?? 'other').toString(),
+      'note': exp['note']?.toString(),
+      'spent_on': _dateOnly(exp['spent_on']) ?? todayStr,
+    };
+
+    Map<String, dynamic> normalizeIncome(Map inc) => {
+      'user_id': userId,
+      'source': (inc['source'] ?? '').toString(),
+      'amount': _toDouble(inc['amount']),
+      'note': inc['note']?.toString(),
+      'received_on': _dateOnly(inc['received_on']) ?? todayStr,
+    };
+
+    Map<String, dynamic> normalizeDebt(Map d) {
+      final totalAmount = _toDouble(d['total_amount']);
+      final remainingBalance =
+          d['remaining_balance'] != null
+              ? _toDouble(d['remaining_balance'])
+              : totalAmount;
+      final monthlyRaw = d['monthly_amount'] ?? d['monthly_payment'];
+      final rawPaidOff = d['is_paid_off'];
+      final isPaidOff =
+          rawPaidOff != null
+              ? (rawPaidOff == true || rawPaidOff == 1 ? 1 : 0)
+              : (remainingBalance <= 0 ? 1 : 0);
+      return {
+        'user_id': userId,
+        'type': _normalizeDebtType(d['type']),
+        'name': (d['name'] ?? d['title'] ?? '').toString(),
+        'total_amount': totalAmount,
+        'remaining_balance': remainingBalance,
+        'monthly_amount': monthlyRaw != null ? _toDouble(monthlyRaw) : null,
+        'next_due_date': _dateOnly(d['next_due_date'] ?? d['due_date']),
+        'note': d['note']?.toString(),
+        'created_at': (d['created_at'] ?? nowStr).toString(),
+        'is_paid_off': isPaidOff,
+      };
+    }
+
+    // Build category list: keep imported categories (mobile or web slug format)
+    // and ensure all built-in defaults exist.
+    final normalizedCategories = <Map<String, dynamic>>[];
+    final seenCatKeys = <String>{};
+    if (rawCategories != null) {
+      for (final raw in rawCategories) {
+        if (raw is! Map) continue;
+        final name = (raw['name'] ?? '').toString().trim();
+        var key = (raw['key'] ?? raw['slug'] ?? '').toString().trim();
+        if (key.isEmpty && name.isNotEmpty) {
+          key = name
+              .toLowerCase()
+              .replaceAll(RegExp(r'\s+'), '_')
+              .replaceAll(RegExp(r'[^a-z0-9_]'), '');
+        }
+        if (key.isEmpty || !seenCatKeys.add(key)) continue;
+        final iconCode =
+            raw['icon_code'] is int
+                ? raw['icon_code'] as int
+                : Icons.stars.codePoint;
+        normalizedCategories.add({
+          'user_id': userId,
+          'name': name.isNotEmpty ? name : key,
+          'key': key,
+          'icon_code': iconCode,
+        });
+      }
+    }
+    for (final def in _defaultCategoriesList(userId)) {
+      if (seenCatKeys.add(def['key'] as String)) {
+        normalizedCategories.add(def);
+      }
+    }
+
     if (kIsWeb) {
+      _initWebStorage();
       _webDb['expenses']!.removeWhere((e) => e['user_id'] == userId);
       _webDb['income']!.removeWhere((i) => i['user_id'] == userId);
       _webCategories.removeWhere((c) => c['user_id'] == userId);
@@ -1385,66 +1504,61 @@ class DatabaseHelper {
       _webDb['debts']!.removeWhere((d) => d['user_id'] == userId);
 
       final expenseIdMap = <int, int>{};
-      if (backup['expenses'] != null) {
-        for (final exp in backup['expenses']) {
-          final oldId = exp['id'] as int?;
-          final entry =
-              Map<String, dynamic>.from(exp)
-                ..['user_id'] = userId
-                ..remove('id');
+      if (rawExpenses != null) {
+        for (final exp in rawExpenses) {
+          if (exp is! Map) continue;
+          final oldId = exp['id'] is int ? exp['id'] as int : null;
           final newId = _webIdCounter++;
-          _webDb['expenses']!.add(entry..['id'] = newId);
+          _webDb['expenses']!.add(normalizeExpense(exp)..['id'] = newId);
           if (oldId != null) expenseIdMap[oldId] = newId;
         }
       }
-      if (backup['income'] != null) {
-        for (final inc in backup['income']) {
-          final entry =
-              Map<String, dynamic>.from(inc)
-                ..['user_id'] = userId
-                ..remove('id');
-          _webDb['income']!.add(entry..['id'] = _webIdCounter++);
+      if (rawIncomes != null) {
+        for (final inc in rawIncomes) {
+          if (inc is! Map) continue;
+          _webDb['income']!.add(
+            normalizeIncome(inc)..['id'] = _webIdCounter++,
+          );
         }
       }
-      if (backup['categories'] != null) {
-        for (final cat in backup['categories']) {
-          final entry =
-              Map<String, dynamic>.from(cat)
-                ..['user_id'] = userId
-                ..remove('id');
-          _webCategories.add(entry..['id'] = _webIdCounter++);
-        }
+      for (final cat in normalizedCategories) {
+        _webCategories.add(
+          Map<String, dynamic>.from(cat)..['id'] = _webIdCounter++,
+        );
       }
 
       final debtIdMap = <int, int>{};
-      if (backup['debts'] != null) {
-        for (final d in backup['debts']) {
-          final oldId = d['id'] as int?;
-          final entry =
-              Map<String, dynamic>.from(d)
-                ..['user_id'] = userId
-                ..remove('id');
+      if (rawDebts != null) {
+        for (final d in rawDebts) {
+          if (d is! Map) continue;
+          final oldId = d['id'] is int ? d['id'] as int : null;
           final newId = _webIdCounter++;
-          _webDb['debts']!.add(entry..['id'] = newId);
+          _webDb['debts']!.add(normalizeDebt(d)..['id'] = newId);
           if (oldId != null) debtIdMap[oldId] = newId;
         }
       }
-      if (backup['debt_payments'] != null) {
-        for (final p in backup['debt_payments']) {
-          final oldDebtId = p['debt_id'] as int?;
+      if (rawPayments != null) {
+        for (final p in rawPayments) {
+          if (p is! Map) continue;
+          final oldDebtId = p['debt_id'] is int ? p['debt_id'] as int : null;
           final newDebtId = oldDebtId != null ? debtIdMap[oldDebtId] : null;
           if (newDebtId == null) continue;
-          final oldExpId = p['linked_expense_id'] as int?;
+          final oldExpId =
+              p['linked_expense_id'] is int
+                  ? p['linked_expense_id'] as int
+                  : null;
           final newExpId = oldExpId != null ? expenseIdMap[oldExpId] : null;
 
-          final entry =
-              Map<String, dynamic>.from(p)
-                ..['debt_id'] = newDebtId
-                ..['linked_expense_id'] = newExpId
-                ..remove('id');
-          _webDb['debt_payments']!.add(entry..['id'] = _webIdCounter++);
+          _webDb['debt_payments']!.add({
+            'id': _webIdCounter++,
+            'debt_id': newDebtId,
+            'amount': _toDouble(p['amount']),
+            'paid_on': _dateOnly(p['paid_on']) ?? todayStr,
+            'linked_expense_id': newExpId,
+          });
         }
       }
+      _saveWebStorage();
       return;
     }
 
@@ -1456,62 +1570,51 @@ class DatabaseHelper {
       await txn.delete('debts', where: 'user_id = ?', whereArgs: [userId]);
 
       final expenseIdMap = <int, int>{};
-      if (backup['expenses'] != null) {
-        for (final exp in backup['expenses']) {
-          final oldId = exp['id'] as int?;
-          final entry =
-              Map<String, dynamic>.from(exp)
-                ..['user_id'] = userId
-                ..remove('id');
-          final newId = await txn.insert('expenses', entry);
+      if (rawExpenses != null) {
+        for (final exp in rawExpenses) {
+          if (exp is! Map) continue;
+          final oldId = exp['id'] is int ? exp['id'] as int : null;
+          final newId = await txn.insert('expenses', normalizeExpense(exp));
           if (oldId != null) expenseIdMap[oldId] = newId;
         }
       }
-      if (backup['income'] != null) {
-        for (final inc in backup['income']) {
-          final entry =
-              Map<String, dynamic>.from(inc)
-                ..['user_id'] = userId
-                ..remove('id');
-          await txn.insert('income', entry);
+      if (rawIncomes != null) {
+        for (final inc in rawIncomes) {
+          if (inc is! Map) continue;
+          await txn.insert('income', normalizeIncome(inc));
         }
       }
-      if (backup['categories'] != null) {
-        for (final cat in backup['categories']) {
-          final entry =
-              Map<String, dynamic>.from(cat)
-                ..['user_id'] = userId
-                ..remove('id');
-          await txn.insert('categories', entry);
-        }
+      for (final cat in normalizedCategories) {
+        await txn.insert('categories', cat);
       }
 
       final debtIdMap = <int, int>{};
-      if (backup['debts'] != null) {
-        for (final d in backup['debts']) {
-          final oldId = d['id'] as int?;
-          final entry =
-              Map<String, dynamic>.from(d)
-                ..['user_id'] = userId
-                ..remove('id');
-          final newId = await txn.insert('debts', entry);
+      if (rawDebts != null) {
+        for (final d in rawDebts) {
+          if (d is! Map) continue;
+          final oldId = d['id'] is int ? d['id'] as int : null;
+          final newId = await txn.insert('debts', normalizeDebt(d));
           if (oldId != null) debtIdMap[oldId] = newId;
         }
       }
-      if (backup['debt_payments'] != null) {
-        for (final p in backup['debt_payments']) {
-          final oldDebtId = p['debt_id'] as int?;
+      if (rawPayments != null) {
+        for (final p in rawPayments) {
+          if (p is! Map) continue;
+          final oldDebtId = p['debt_id'] is int ? p['debt_id'] as int : null;
           final newDebtId = oldDebtId != null ? debtIdMap[oldDebtId] : null;
           if (newDebtId == null) continue;
-          final oldExpId = p['linked_expense_id'] as int?;
+          final oldExpId =
+              p['linked_expense_id'] is int
+                  ? p['linked_expense_id'] as int
+                  : null;
           final newExpId = oldExpId != null ? expenseIdMap[oldExpId] : null;
 
-          final entry =
-              Map<String, dynamic>.from(p)
-                ..['debt_id'] = newDebtId
-                ..['linked_expense_id'] = newExpId
-                ..remove('id');
-          await txn.insert('debt_payments', entry);
+          await txn.insert('debt_payments', {
+            'debt_id': newDebtId,
+            'amount': _toDouble(p['amount']),
+            'paid_on': _dateOnly(p['paid_on']) ?? todayStr,
+            'linked_expense_id': newExpId,
+          });
         }
       }
     });

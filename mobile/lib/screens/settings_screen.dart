@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/debt_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../providers/lock_provider.dart';
 import '../providers/settings_provider.dart';
@@ -648,6 +649,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           context,
           listen: false,
         );
+        final debtProvider = Provider.of<DebtProvider>(
+          context,
+          listen: false,
+        );
         final user =
             Provider.of<AuthProvider>(context, listen: false).currentUser;
         final userId = user != null ? user['id'] as int : 0;
@@ -751,10 +756,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             String jsonText,
             BuildContext dialogCtx,
           ) async {
-            if (jsonText.trim().isEmpty) return;
+            final cleaned = jsonText.trim().replaceFirst(RegExp(r'^\uFEFF'), '');
+            if (cleaned.isEmpty) return;
             try {
-              final parsed = jsonDecode(jsonText.trim());
-              final success = await txProvider.importBackup(userId, parsed);
+              final parsed = jsonDecode(cleaned);
+              if (parsed is! Map) {
+                throw const FormatException('Expected JSON object');
+              }
+              final success = await txProvider.importBackup(
+                userId,
+                Map<String, dynamic>.from(parsed),
+              );
+              if (success) {
+                await debtProvider.fetchAll(userId);
+              }
               if (dialogCtx.mounted) {
                 Navigator.of(dialogCtx).pop();
                 ScaffoldMessenger.of(this.context).showSnackBar(
@@ -793,21 +808,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         ElevatedButton.icon(
                           onPressed: () async {
-                            final result = await FilePicker.platform.pickFiles(
-                              type: FileType.custom,
-                              allowedExtensions: ['json'],
-                              withData: true,
-                            );
-                            if (result != null && result.files.isNotEmpty) {
-                              final file = result.files.first;
-                              String content = '';
-                              if (file.bytes != null) {
-                                content = utf8.decode(file.bytes!);
-                              } else if (file.path != null) {
-                                content = await File(file.path!).readAsString();
+                            try {
+                              // FileType.any avoids iOS UTI filtering greying out .json files
+                              final result = await FilePicker.platform.pickFiles(
+                                type: FileType.any,
+                                withData: true,
+                              );
+                              if (result != null && result.files.isNotEmpty) {
+                                final file = result.files.first;
+                                String content = '';
+                                if (file.bytes != null) {
+                                  content = utf8.decode(file.bytes!);
+                                } else if (file.path != null) {
+                                  content = await File(file.path!).readAsString();
+                                }
+                                if (content.isNotEmpty && dlgContext.mounted) {
+                                  await processImport(content, dlgContext);
+                                }
                               }
-                              if (content.isNotEmpty && dlgContext.mounted) {
-                                await processImport(content, dlgContext);
+                            } catch (_) {
+                              if (dlgContext.mounted) {
+                                ScaffoldMessenger.of(dlgContext).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      L10n.tr(dlgContext, 'invalid_json'),
+                                    ),
+                                  ),
+                                );
                               }
                             }
                           },

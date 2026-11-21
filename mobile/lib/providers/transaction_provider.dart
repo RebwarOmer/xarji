@@ -650,6 +650,8 @@ class TransactionProvider extends ChangeNotifier {
     try {
       await _dbHelper.importBackupData(userId, backup);
       await fetchAll(userId);
+      await fetchLogPage(userId, offset: 0);
+      notifyDataChanged();
       return true;
     } catch (e) {
       if (kDebugMode) print("Error importing backup: $e");
