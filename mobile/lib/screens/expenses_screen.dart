@@ -38,18 +38,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final authProvider =
-          Provider.of<AuthProvider>(context, listen: false);
-      if (authProvider.currentUser == null) {
-        await authProvider.init();
-      }
-      final user = authProvider.currentUser;
-      if (user != null && mounted) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
         Provider.of<TransactionProvider>(
           context,
           listen: false,
-        ).fetchExpenses(user['id'] as int);
+        ).fetchExpenses(1);
       }
     });
   }

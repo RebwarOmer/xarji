@@ -78,4 +78,29 @@ void main() {
     expect(catsAfter.any((c) => c['key'] == 'coffee'), isTrue);
     expect(catsAfter.any((c) => c['key'] == 'food_drinks'), isTrue);
   });
+
+  test('display name is independent of user table and ignores user/email in backup JSON', () async {
+    final dbHelper = DatabaseHelper.instance;
+    await dbHelper.updateUserProfile(1, 'Rebwar');
+    expect(await dbHelper.getDisplayName(), equals('Rebwar'));
+
+    await dbHelper.importBackupData(1, {
+      'user': {'name': 'Ignored Web User', 'email': 'test@example.com'},
+      'users': [{'id': 99, 'name': 'Ignored', 'email': 'test@example.com'}],
+      'expenses': [
+        {
+          'user_id': 99,
+          'item_name': 'Coffee',
+          'amount': 2500.0,
+          'category': 'food_drinks',
+          'spent_on': '2026-11-21',
+        },
+      ],
+    });
+
+    expect(await dbHelper.getDisplayName(), equals('Rebwar'));
+    final expenses = await dbHelper.getExpenses(1);
+    expect(expenses.length, equals(1));
+    expect(expenses.first['item_name'], equals('Coffee'));
+  });
 }

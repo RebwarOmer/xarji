@@ -1184,28 +1184,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     if (confirmed == true) {
-      final user =
-          Provider.of<AuthProvider>(context, listen: false).currentUser;
-      if (user == null) return;
-      final userId = user['id'] as int;
-
+      const userId = 1;
       final db = DatabaseHelper.instance;
       final sqldb = await db.database;
 
-      await sqldb.delete('expenses', where: 'user_id = ?', whereArgs: [userId]);
-      await sqldb.delete('income', where: 'user_id = ?', whereArgs: [userId]);
-      await sqldb.delete(
-        'categories',
-        where: 'user_id = ?',
-        whereArgs: [userId],
-      );
-      await sqldb.delete('locks', where: 'user_id = ?', whereArgs: [userId]);
+      await sqldb.delete('expenses');
+      await sqldb.delete('income');
+      await sqldb.delete('categories');
+      await sqldb.delete('locks');
+      await sqldb.delete('debts');
+      await sqldb.delete('debt_payments');
 
       if (mounted) {
         Provider.of<TransactionProvider>(
           context,
           listen: false,
         ).fetchAll(userId);
+        Provider.of<DebtProvider>(context, listen: false).fetchAll(userId);
         Provider.of<LockProvider>(context, listen: false).init(userId);
 
         ScaffoldMessenger.of(context).showSnackBar(

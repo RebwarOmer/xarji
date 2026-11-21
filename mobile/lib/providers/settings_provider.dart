@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/database_helper.dart';
 
 class SettingsProvider with ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.dark;
@@ -9,18 +10,50 @@ class SettingsProvider with ChangeNotifier {
   String get currency => _currency;
   String get language => _language;
 
+  Future<void> init() async {
+    final saved = await DatabaseHelper.instance.getAppSettings();
+    if (saved.containsKey('currency')) {
+      _currency = saved['currency']!.toUpperCase();
+    }
+    if (saved.containsKey('language')) {
+      _language = saved['language']!;
+    }
+    if (saved.containsKey('theme_mode')) {
+      switch (saved['theme_mode']) {
+        case 'light':
+          _themeMode = ThemeMode.light;
+          break;
+        case 'system':
+          _themeMode = ThemeMode.system;
+          break;
+        case 'dark':
+        default:
+          _themeMode = ThemeMode.dark;
+          break;
+      }
+    }
+    notifyListeners();
+  }
+
   void setThemeMode(ThemeMode mode) {
     _themeMode = mode;
+    final modeStr =
+        mode == ThemeMode.light
+            ? 'light'
+            : (mode == ThemeMode.system ? 'system' : 'dark');
+    DatabaseHelper.instance.setAppSetting('theme_mode', modeStr);
     notifyListeners();
   }
 
   void setCurrency(String curr) {
     _currency = curr.toUpperCase();
+    DatabaseHelper.instance.setAppSetting('currency', _currency);
     notifyListeners();
   }
 
   void setLanguage(String lang) {
     _language = lang;
+    DatabaseHelper.instance.setAppSetting('language', _language);
     notifyListeners();
   }
 

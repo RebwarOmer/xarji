@@ -84,7 +84,7 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
-  // Boot fetch: load categories, expenses, & totals
+  // Boot fetch: load categories, expenses, income, log page, & totals
   Future<void> fetchAll(int userId) async {
     _isLoading = true;
     notifyListeners();
@@ -96,6 +96,8 @@ class TransactionProvider extends ChangeNotifier {
         await fetchIncome(userId);
       }
       await fetchTotals(userId);
+      await fetchLogPage(userId, offset: 0);
+      _dataVersion++;
     } catch (e) {
       if (kDebugMode) print("Error fetching boot data: $e");
     } finally {

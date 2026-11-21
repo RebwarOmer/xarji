@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../providers/lock_provider.dart';
 import '../providers/debt_provider.dart';
+import '../providers/settings_provider.dart';
 import '../utils/l10n.dart';
 
 import 'dashboard_screen.dart';
@@ -43,12 +44,13 @@ class _MainNavigationState extends State<MainNavigation> {
 
   Future<void> _initData() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (authProvider.currentUser == null) {
-      await authProvider.init();
-    }
-    final user = authProvider.currentUser;
-    if (user != null && mounted) {
-      final userId = user['id'] as int;
+    final settingsProvider = Provider.of<SettingsProvider>(
+      context,
+      listen: false,
+    );
+    await Future.wait([settingsProvider.init(), authProvider.init()]);
+    if (mounted) {
+      const userId = 1;
       Provider.of<TransactionProvider>(context, listen: false).fetchAll(userId);
       Provider.of<LockProvider>(context, listen: false).init(userId);
       Provider.of<DebtProvider>(context, listen: false).fetchAll(userId);

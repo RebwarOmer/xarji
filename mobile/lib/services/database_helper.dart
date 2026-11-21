@@ -11,6 +11,7 @@ import 'web_storage.dart';
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
   static Database? _db;
+  static Future<Database>? _dbInitFuture;
 
   // In-memory data store for Web environment backed by localStorage
   static Map<String, List<Map<String, dynamic>>> _webDb = {
@@ -72,8 +73,14 @@ class DatabaseHelper {
       );
     }
     if (_db != null) return _db!;
-    _db = await _initDB('xarji.db');
-    return _db!;
+    _dbInitFuture ??= _initDB('xarji.db');
+    try {
+      _db = await _dbInitFuture!;
+      return _db!;
+    } catch (e) {
+      _dbInitFuture = null;
+      rethrow;
+    }
   }
 
   Future<Database> _initDB(String filePath) async {
@@ -229,6 +236,81 @@ class DatabaseHelper {
   Future _onOpenDB(Database db) async {
     await db.rawQuery('PRAGMA journal_mode=WAL');
     await db.rawQuery('PRAGMA synchronous=NORMAL');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+    // Consolidate any legacy multi-user rows into single local user_id = 1
+    await db.execute('''
+      INSERT OR IGNORE INTO app_settings (key, value)
+      SELECT 'display_name', name FROM users
+      WHERE TRIM(name) != '' AND LOWER(TRIM(name)) != 'user'
+      ORDER BY id DESC LIMIT 1
+    ''');
+    await db.execute('UPDATE expenses SET user_id = 1 WHERE user_id != 1');
+    await db.execute('UPDATE income SET user_id = 1 WHERE user_id != 1');
+    await db.execute('UPDATE debts SET user_id = 1 WHERE user_id != 1');
+    await db.execute('''
+      DELETE FROM categories WHERE user_id != 1 AND key IN (
+        SELECT key FROM categories WHERE user_id = 1
+      )
+    ''');
+    await db.execute('UPDATE categories SET user_id = 1 WHERE user_id != 1');
+    await db.execute('''
+      DELETE FROM locks WHERE user_id != 1 AND EXISTS (
+        SELECT 1 FROM locks WHERE user_id = 1
+      )
+    ''');
+    await db.execute('UPDATE locks SET user_id = 1 WHERE user_id != 1');
+  }
+
+  Future<String> getDisplayName() async {
+    final settings = await getAppSettings();
+    final name = settings['display_name']?.trim();
+    return (name != null && name.isNotEmpty) ? name : 'User';
+  }
+
+  Future<Map<String, String>> getAppSettings() async {
+    if (kIsWeb) {
+      try {
+        final raw = getWebStorage('xarji_web_settings');
+        if (raw != null && raw.isNotEmpty) {
+          final decoded = jsonDecode(raw) as Map<String, dynamic>;
+          return decoded.map((k, v) => MapEntry(k, v.toString()));
+        }
+      } catch (_) {}
+      return {};
+    }
+    try {
+      final db = await database;
+      final rows = await db.query('app_settings');
+      return {
+        for (final r in rows) (r['key'] as String): (r['value'] as String),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> setAppSetting(String key, String value) async {
+    if (kIsWeb) {
+      try {
+        final current = await getAppSettings();
+        current[key] = value;
+        setWebStorage('xarji_web_settings', jsonEncode(current));
+      } catch (_) {}
+      return;
+    }
+    try {
+      final db = await database;
+      await db.insert(
+        'app_settings',
+        {'key': key, 'value': value},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (_) {}
   }
 
   Future<Map<String, dynamic>?> createUser(String name, String password) async {
@@ -281,100 +363,13 @@ class DatabaseHelper {
     }
   }
 
-  Future<Map<String, dynamic>?> loginUser(String name, String password) async {
-    final cleanName = name.trim();
-    if (kIsWeb) {
-      _initWebStorage();
-      try {
-        return _webDb['users']!.firstWhere(
-          (u) =>
-              (u['name'] as String).toLowerCase() == cleanName.toLowerCase() &&
-              u['password'] == password,
-        );
-      } catch (e) {
-        return null;
-      }
-    }
-
-    final db = await database;
-    final results = await db.query(
-      'users',
-      where: 'LOWER(name) = LOWER(?) AND password = ?',
-      whereArgs: [cleanName, password],
-    );
-    if (results.isNotEmpty) return results.first;
-    return null;
-  }
-
   Future<Map<String, dynamic>> getOrCreateDefaultUser() async {
-    if (kIsWeb) {
-      _initWebStorage();
-      if (_webDb['users']!.isNotEmpty) {
-        return _webDb['users']!.first;
-      }
-      final user = await createUser('User', '');
-      return user ?? {'id': 1, 'name': 'User', 'password': ''};
-    }
-
-    final db = await database;
-    final results = await db.query('users', limit: 1);
-    if (results.isNotEmpty) return results.first;
-
-    final user = await createUser('User', '');
-    return user ?? {'id': 1, 'name': 'User', 'password': ''};
+    return {'id': 1, 'name': await getDisplayName(), 'password': ''};
   }
 
   Future<int> updateUserProfile(int userId, String name) async {
-    if (kIsWeb) {
-      final index = _webDb['users']!.indexWhere((u) => u['id'] == userId);
-      if (index != -1) {
-        final current = Map<String, dynamic>.from(_webDb['users']![index]);
-        current['name'] = name;
-        _webDb['users']![index] = current;
-        return 1;
-      }
-      return 0;
-    }
-    final db = await database;
-    return await db.update(
-      'users',
-      {'name': name},
-      where: 'id = ?',
-      whereArgs: [userId],
-    );
-  }
-
-  Future<int> updateUserPassword(
-    int userId,
-    String currentPassword,
-    String newPassword,
-  ) async {
-    if (kIsWeb) {
-      final index = _webDb['users']!.indexWhere(
-        (u) => u['id'] == userId && u['password'] == currentPassword,
-      );
-      if (index != -1) {
-        final current = Map<String, dynamic>.from(_webDb['users']![index]);
-        current['password'] = newPassword;
-        _webDb['users']![index] = current;
-        return 1;
-      }
-      return 0;
-    }
-    final db = await database;
-    final check = await db.query(
-      'users',
-      where: 'id = ? AND password = ?',
-      whereArgs: [userId, currentPassword],
-    );
-    if (check.isEmpty) return 0;
-
-    return await db.update(
-      'users',
-      {'password': newPassword},
-      where: 'id = ?',
-      whereArgs: [userId],
-    );
+    await setAppSetting('display_name', name.trim());
+    return 1;
   }
 
   // --- CATEGORIES OPERATIONS ---
