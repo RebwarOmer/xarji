@@ -1,11 +1,34 @@
-# Secrets and environment-specific configuration
+# Secrets, notes, backups, and environment configuration
 .env
-.env.local
+.env.*
+!.env.example
+!.env.production.example
 backend/.env
 frontend/.env
 *.env.local
-.env.production.example
 notes.txt
+*note*.txt
+*backup*.json
+xarji_backup*.json
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+key.properties
+*.pem
+*.key
+
+# Local databases & release binaries
+*.sqlite
+*.sqlite3
+*.db
+*.apk
+*.aab
+*.ipa
+*.zip
+*.deb
+Xarji-iOS-Unsigned/
+DownloadApkWeb/
 
 # Local assets and generated files
 /xarjilogo.png
